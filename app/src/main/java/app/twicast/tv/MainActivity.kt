@@ -28,6 +28,7 @@ import app.twicast.tv.data.repository.AppearanceSettingsRepository
 import app.twicast.tv.data.repository.OptimizationSettingsRepository
 import app.twicast.tv.data.repository.PlayerSettingsRepository
 import app.twicast.tv.data.repository.SharedPreferencesLanguageSettingsRepository
+import app.twicast.tv.feature.home.HomePrefetch
 import app.twicast.tv.feature.notifications.LiveNotifications
 import app.twicast.tv.feature.notifications.LiveStartWorker
 import app.twicast.tv.feature.player.PlayerDestination
@@ -53,6 +54,8 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var optimizationSettings: OptimizationSettingsRepository
 
+    @Inject lateinit var homePrefetch: HomePrefetch
+
     /** "Освобождать память при сворачивании", kept current for onStop. */
     private var freeMemoryInBackground = true
     private var freedInBackground = false
@@ -71,6 +74,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Home's rows start loading now, not once the screen is built (recreated: home already has them).
+        if (savedInstanceState == null) homePrefetch.start()
         // Recreated (language change): the notification was already handled.
         if (savedInstanceState == null) notificationStream.value = LiveNotifications.destinationOf(intent)
         // Background checks for "Сообщать о начале эфиров" follow the option.

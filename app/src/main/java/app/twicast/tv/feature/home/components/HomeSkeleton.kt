@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import app.twicast.tv.core.designsystem.component.SkeletonBlock
@@ -16,9 +21,27 @@ import app.twicast.tv.core.designsystem.component.StreamCardSkeleton
 import app.twicast.tv.core.designsystem.component.rememberSkeletonPulse
 import app.twicast.tv.core.designsystem.theme.TwiDimens
 import app.twicast.tv.core.designsystem.theme.TwiShapes
+import kotlinx.coroutines.delay
 
 private const val SkeletonRows = 3
 private const val SkeletonCards = 6
+
+/**
+ * Rows that come within this long replace an empty screen, not a skeleton: no flash of placeholders, and on a 2 GB
+ * TV the skeleton's own first frame (~0.25 s of the main thread) held back rows already loaded at start.
+ */
+private const val SkeletonDelayMillis = 300L
+
+/** [HomeSkeleton] only once loading takes longer than [SkeletonDelayMillis]. */
+@Composable
+fun DelayedHomeSkeleton(modifier: Modifier = Modifier) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SkeletonDelayMillis)
+        shown = true
+    }
+    if (shown) HomeSkeleton(modifier)
+}
 
 /** Loading layout in the shape of home: greeting + rows of dense cards. One shared pulse. */
 @Composable

@@ -1,5 +1,6 @@
 package app.twicast.tv.feature.home
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.runtime.CompositionLocalProvider
 import app.twicast.tv.core.designsystem.component.FocusColumnAnchor
 import app.twicast.tv.core.designsystem.component.LocalFocusColumnAnchor
@@ -30,7 +31,7 @@ import app.twicast.tv.core.designsystem.theme.TwiDimens
 import app.twicast.tv.core.designsystem.theme.TwiTheme
 import app.twicast.tv.data.model.Stream
 import app.twicast.tv.feature.common.appErrorMessage
-import app.twicast.tv.feature.home.components.HomeSkeleton
+import app.twicast.tv.feature.home.components.DelayedHomeSkeleton
 import app.twicast.tv.feature.home.components.RecentRow
 import app.twicast.tv.feature.home.components.SignInBanner
 import app.twicast.tv.feature.home.components.StreamRow
@@ -56,8 +57,10 @@ fun HomeScreen(
     onSignIn: () -> Unit = {},
     onDismissSignInBanner: () -> Unit = {},
 ) {
+    // Startup ends when the rows (or an error) replace the skeleton: logcat "Fully drawn", and the baseline profile's mark.
+    ReportDrawnWhen { state !is HomeUiState.Loading }
     when (state) {
-        HomeUiState.Loading -> HomeSkeleton(modifier)
+        HomeUiState.Loading -> DelayedHomeSkeleton(modifier)
         is HomeUiState.Error -> ErrorState(appErrorMessage(state.error), onRetry, modifier)
         is HomeUiState.Empty -> EmptyState(stringResource(R.string.empty_streams), modifier)
         is HomeUiState.Content -> KeepFocusedVisibleScroll {

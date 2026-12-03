@@ -37,7 +37,10 @@ class HomeViewModelTest {
 
     private val clock = Clock { mainRule.dispatcher.scheduler.currentTime }
 
-    private fun viewModel() = HomeViewModel(auth, streams, history, watch, Locale.forLanguageTag("ru-UA"), clock)
+    private val locale = Locale.forLanguageTag("ru-UA")
+    private val prefetch = HomePrefetch(auth, streams, clock, locale)
+
+    private fun viewModel() = HomeViewModel(auth, streams, history, watch, locale, clock, prefetch)
 
     @Test
     fun `loading then followed, recommended and regional rows`() = runTest(mainRule.dispatcher) {
@@ -214,7 +217,7 @@ class HomeViewModelTest {
     fun `a guest gets popular in the device language, then worldwide, under the sign-in banner`() = runTest(mainRule.dispatcher) {
         val guestAuth = FakeAuthRepository(AuthState.SignedOut)
         streams.results = mapOf("ru" to AppResult.Success(listOf(stream("a"))), null to AppResult.Success(listOf(stream("a"), stream("w"))))
-        val viewModel = HomeViewModel(guestAuth, streams, history, watch, Locale.forLanguageTag("ru-UA"), clock)
+        val viewModel = HomeViewModel(guestAuth, streams, history, watch, locale, clock, HomePrefetch(guestAuth, streams, clock, locale))
         advanceUntilIdle()
 
         val content = viewModel.uiState.value as HomeUiState.Content
@@ -226,5 +229,40 @@ class HomeViewModelTest {
 
         viewModel.onDismissSignInBanner()
         assertEquals(false, (viewModel.uiState.value as HomeUiState.Content).signInBanner)
+    }
+
+    @Test
+    fun `rows prefetched at start are shown at once, without a skeleton or requests of its own`() = runTest(mainRule.dispatcher) {
+        streams.followed = AppResult.Success(listOf(stream("1", categoryId = "cs")))
+        streams.inCategories = AppResult.Success(listOf(stream("3", categoryId = "cs")))
+        streams.results = mapOf("ru" to AppResult.Success(listOf(stream("4"))))
+        prefetch.prefetch()
+        val asked = streams.requestedLanguages
+
+        val content = viewModel().uiState.value as HomeUiState.Content
+
+        assertEquals(listOf("1"), content.followedLive.map { it.id })
+        assertEquals(listOf("3"), content.recommended.map { it.id })
+        assertEquals(listOf("4"), content.regional.map { it.id })
+        assertEquals(asked, streams.requestedLanguages)
+    }
+
+    @Test
+    fun `a failed prefetch is not used, home loads the rows itself`() = runTest(mainRule.dispatcher) {
+        streams.followed = AppResult.Failure(AppError.Network)
+        prefetch.prefetch()
+        streams.followed = AppResult.Success(listOf(stream("1")))
+
+        viewModel().uiState.test {
+            assertEquals(HomeUiState.Loading, awaitItem())
+            assertEquals(listOf("1"), (awaitItem() as HomeUiState.Content).followedLive.map { it.id })
+        }
+    }
+
+    @Test
+    fun `prefetched rows are taken once`() = runTest(mainRule.dispatcher) {
+        prefetch.prefetch()
+        assertTrue(prefetch.takeReady() != null)
+        assertEquals(null, prefetch.takeReady())
     }
 }

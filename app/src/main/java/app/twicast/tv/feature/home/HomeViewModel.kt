@@ -17,8 +17,6 @@ import app.twicast.tv.data.repository.WatchProgressRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,12 +29,12 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import javax.inject.Inject
 
-private const val FollowedLimit = 100
-private const val RowSize = 20
+internal const val FollowedLimit = 100
+internal const val RowSize = 20
 /** Recommendations come from the categories of the most-watched followed streams. */
-private const val RecommendationCategories = 5
+internal const val RecommendationCategories = 5
 /** Twitch's value for streams without a declared language. */
-private const val UnknownLanguage = "other"
+internal const val UnknownLanguage = "other"
 
 /** Coming back to home after this long reloads it (the streams cache keeps answers for a minute anyway). */
 const val HomeStaleMillis = 60_000L
@@ -58,6 +56,7 @@ class HomeViewModel @Inject constructor(
     private val watchProgress: WatchProgressRepository,
     locale: Locale,
     private val clock: Clock,
+    private val prefetch: HomePrefetch,
     private val signInPrompt: SignInPrompt = SignInPrompt(),
 ) : ViewModel() {
 
@@ -76,7 +75,9 @@ class HomeViewModel @Inject constructor(
     private var recentJob: Job? = null
 
     init {
-        load(quietly = false)
+        // Usually the startup prefetch has the rows already: they are the first thing home draws, with no skeleton.
+        val prefetched = prefetch.takeReady()
+        if (prefetched != null) show(prefetched, keepOnFailure = false) else load(quietly = false)
         // Back from the player: the row changes at once, without waiting for the next refresh.
         viewModelScope.launch {
             combine(history.entries, watchProgress.progress, ::Pair).collect { (entries, progress) ->
@@ -134,39 +135,7 @@ class HomeViewModel @Inject constructor(
         if (!quietly || !hasContent) _uiState.value = HomeUiState.Loading
         loadJob = viewModelScope.launch {
             val user = (authRepository.authState.first { it != AuthState.Loading } as? AuthState.SignedIn)?.user
-            if (user == null) {
-                loadGuest(quietly, hasContent)
-                return@launch
-            }
-            val followed = when (val result = streamsRepository.getFollowedStreams(user.id, FollowedLimit)) {
-                is AppResult.Failure -> {
-                    if (!(quietly && hasContent)) _uiState.value = HomeUiState.Error(result.error)
-                    return@launch
-                }
-                is AppResult.Success -> result.value
-            }
-            val language = viewerLanguage(followed)
-            val regionalRequest = async { streamsRepository.getTopStreams(language, RowSize) }
-            val recommendedRequest = async {
-                streamsRepository.getTopStreamsInCategories(topCategories(followed), language, RowSize + followed.size)
-            }
-            val recommended = recommendedRequest.await()
-            val regional = regionalRequest.await()
-            val failure = (recommended as? AppResult.Failure)?.error ?: (regional as? AppResult.Failure)?.error
-            if (failure != null && quietly && hasContent) return@launch
-            loadedAtMillis = clock.nowMillis()
-            refreshRecent()
-            _uiState.value = when {
-                recommended is AppResult.Failure -> HomeUiState.Error(recommended.error)
-                regional is AppResult.Failure -> HomeUiState.Error(regional.error)
-                else -> buildContent(
-                    userName = user.displayName,
-                    language = language,
-                    followed = followed,
-                    recommended = (recommended as AppResult.Success).value,
-                    regional = (regional as AppResult.Success).value,
-                )
-            }
+            show(fetchHomeFeed(user, streamsRepository, deviceLanguage), quietly && hasContent)
         }
     }
 
@@ -176,20 +145,26 @@ class HomeViewModel @Inject constructor(
         _uiState.update { if (it is HomeUiState.Content) it.copy(signInBanner = false) else it }
     }
 
-    /** A guest's home: popular in the device language, then in the whole world (no followed channels to start from). */
-    private suspend fun loadGuest(quietly: Boolean, hasContent: Boolean) = coroutineScope {
-        val regionalRequest = async { streamsRepository.getTopStreams(deviceLanguage, RowSize) }
-        val worldwideRequest = async { streamsRepository.getTopStreams(null, RowSize) }
-        val regional = regionalRequest.await()
-        val worldwide = worldwideRequest.await()
-        if (regional is AppResult.Failure) {
-            if (!(quietly && hasContent)) _uiState.value = HomeUiState.Error(regional.error)
-            return@coroutineScope
+    /** [keepOnFailure]: a refresh of rows on screen, which a failure leaves as they are. */
+    private fun show(feed: HomeFeed, keepOnFailure: Boolean) {
+        val state = when (feed) {
+            is HomeFeed.Guest -> guestContent(feed)
+            is HomeFeed.SignedIn -> signedInContent(feed)
         }
-        val regionalStreams = (regional as AppResult.Success).value
+        if (state is HomeUiState.Error && keepOnFailure) return
+        if (state !is HomeUiState.Error) loadedAtMillis = clock.nowMillis()
+        _uiState.value = state
+        refreshRecent()
+    }
+
+    /** A guest's home: popular in the device language, then in the whole world (no followed channels to start from). */
+    private fun guestContent(feed: HomeFeed.Guest): HomeUiState {
+        val regionalStreams = when (val regional = feed.regional) {
+            is AppResult.Failure -> return HomeUiState.Error(regional.error)
+            is AppResult.Success -> regional.value
+        }
         val regionalIds = regionalStreams.mapTo(HashSet()) { it.id }
-        loadedAtMillis = clock.nowMillis()
-        _uiState.value = HomeUiState.Content(
+        return HomeUiState.Content(
             userName = "",
             languageCode = deviceLanguage,
             followedLive = persistentListOf(),
@@ -199,26 +174,29 @@ class HomeViewModel @Inject constructor(
             guest = true,
             signInBanner = !signInPrompt.dismissed,
             // A world list that failed only costs that row.
-            worldwide = (worldwide as? AppResult.Success)?.value.orEmpty().filterNot { it.id in regionalIds }.toImmutableList(),
+            worldwide = (feed.worldwide as? AppResult.Success)?.value.orEmpty().filterNot { it.id in regionalIds }.toImmutableList(),
         )
-        refreshRecent()
     }
 
-    private fun viewerLanguage(followed: List<Stream>): String =
-        followed.map { it.language }
-            .filter { it.isNotEmpty() && it != UnknownLanguage }
-            .groupingBy { it }
-            .eachCount()
-            .maxByOrNull { it.value }
-            ?.key
-            ?: deviceLanguage
-
-    private fun topCategories(followed: List<Stream>): List<String> =
-        followed.sortedByDescending { it.viewerCount }
-            .map { it.categoryId }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .take(RecommendationCategories)
+    private fun signedInContent(feed: HomeFeed.SignedIn): HomeUiState {
+        val followed = when (val result = feed.followed) {
+            is AppResult.Failure -> return HomeUiState.Error(result.error)
+            is AppResult.Success -> result.value
+        }
+        val recommended = feed.recommended
+        val regional = feed.regional
+        return when {
+            recommended is AppResult.Failure -> HomeUiState.Error(recommended.error)
+            regional is AppResult.Failure -> HomeUiState.Error(regional.error)
+            else -> buildContent(
+                userName = feed.user.displayName,
+                language = feed.language,
+                followed = followed,
+                recommended = (recommended as AppResult.Success).value,
+                regional = (regional as AppResult.Success).value,
+            )
+        }
+    }
 
     private fun buildContent(
         userName: String,
@@ -242,6 +220,24 @@ class HomeViewModel @Inject constructor(
         )
     }
 }
+
+/** The viewer's language: the most common one among live followed channels, else the device's. */
+internal fun viewerLanguage(followed: List<Stream>, deviceLanguage: String): String =
+    followed.map { it.language }
+        .filter { it.isNotEmpty() && it != UnknownLanguage }
+        .groupingBy { it }
+        .eachCount()
+        .maxByOrNull { it.value }
+        ?.key
+        ?: deviceLanguage
+
+/** Categories to recommend from: those of the most watched followed streams. */
+internal fun topCategories(followed: List<Stream>): List<String> =
+    followed.sortedByDescending { it.viewerCount }
+        .map { it.categoryId }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .take(RecommendationCategories)
 
 /** The "Недавно смотрели" cards: recordings with their strip and time left, channels live or off air. */
 internal fun recentItems(
