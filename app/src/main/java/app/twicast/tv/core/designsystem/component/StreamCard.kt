@@ -11,7 +11,6 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
-import app.twicast.tv.core.designsystem.theme.GeistMono
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,6 +73,8 @@ fun StreamCard(
     watchedFraction: Float? = null,
     /** Live streams: how long they are on ("2 ч"), bottom right beside the viewers. */
     uptimeText: String? = null,
+    /** A channel off air: no picture, so its avatar large on the preview and [viewerCountText] ("офлайн") quiet under it. */
+    offline: Boolean = false,
 ) {
     val focusProgress = rememberFocusProgress()
     val interactionSource = remember { MutableInteractionSource() }
@@ -108,8 +109,10 @@ fun StreamCard(
             thumbnailUrl,
             live,
             watchedFraction,
-            cornerText = uptimeText ?: viewerCountText.takeIf { !live },
+            cornerText = (uptimeText ?: viewerCountText.takeIf { !live }).takeUnless { offline },
             liveViewers = viewerCountText.takeIf { live && it.isNotBlank() },
+            offlineAvatarUrl = avatarUrl.takeIf { offline },
+            offlineLabel = viewerCountText.takeIf { offline },
         )
         StreamCardInfo(title, subtitle, null, avatarUrl.takeIf { showAvatar }, dense, avatarRing, showAvatar)
     }
@@ -124,6 +127,8 @@ private fun StreamThumbnail(
     watchedFraction: Float?,
     cornerText: String?,
     liveViewers: String?,
+    offlineAvatarUrl: String? = null,
+    offlineLabel: String? = null,
 ) {
     Box(
         modifier = Modifier
@@ -140,6 +145,21 @@ private fun StreamThumbnail(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (offlineLabel != null) {
+            // Canvas "Главная · полировка", 4: an empty grey box read as a picture that failed to load.
+            Avatar(
+                offlineAvatarUrl,
+                TwiDimens.OfflineAvatarSize,
+                Modifier.align(Alignment.Center).graphicsLayer { alpha = OfflineAvatarAlpha },
+            )
+            Text(
+                text = offlineLabel,
+                style = TwiTheme.typography.captionDense,
+                color = TwiTheme.colors.onSurfaceFaint,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.BottomStart).padding(TwiDimens.BadgeInset),
             )
         }
         if (live) {
@@ -280,12 +300,15 @@ private fun ViewersBadge(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** "3:12" / "1:12 осталось" in the corner of a preview, figures of one width. */
+/**
+ * "3:12" / "4 ч" in the corner of a preview, figures of one width as in the viewers badge. Not the mono face:
+ * its full-width space split "4 ч" into two lonely glyphs.
+ */
 @Composable
 private fun TimeBadge(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = TwiTheme.typography.captionDense.copy(fontFamily = GeistMono),
+        style = TwiTheme.typography.captionDense.copy(fontFeatureSettings = "tnum"),
         color = TwiTheme.colors.onOverlay,
         maxLines = 1,
         modifier = modifier
@@ -295,6 +318,9 @@ private fun TimeBadge(text: String, modifier: Modifier = Modifier) {
 }
 
 private val LampRim = Color(0x59000000)
+
+/** An off-air channel's avatar on its preview: a little dimmed, it stands for the stream, it is not one. */
+private const val OfflineAvatarAlpha = 0.72f
 
 /** A focused card's preview: rounded on top, square where it meets the card's surface below. */
 private val ThumbnailJoinedShape = RoundedCornerShape(

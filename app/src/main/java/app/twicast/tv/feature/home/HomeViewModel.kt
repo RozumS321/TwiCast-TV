@@ -152,8 +152,9 @@ class HomeViewModel @Inject constructor(
             is HomeFeed.SignedIn -> signedInContent(feed)
         }
         if (state is HomeUiState.Error && keepOnFailure) return
-        if (state !is HomeUiState.Error) loadedAtMillis = clock.nowMillis()
-        _uiState.value = state
+        val now = clock.nowMillis()
+        if (state !is HomeUiState.Error) loadedAtMillis = now
+        _uiState.value = if (state is HomeUiState.Content) state.copy(updatedAtMillis = now) else state
         refreshRecent()
     }
 

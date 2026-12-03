@@ -128,9 +128,10 @@ private fun UpdateHeader(state: UpdateUiState) {
                         is UpdateUiState.Downloading -> R.string.update_overline_downloading
                         else -> R.string.update_overline_available
                     },
-                ).uppercase(),
-                style = TwiTheme.typography.overline,
-                color = TwiTheme.colors.primaryStrong,
+                ),
+                // Sentence case and a quiet color: the version below is the headline, not this line.
+                style = TwiTheme.typography.bodySmall,
+                color = TwiTheme.colors.onSurfaceVariant,
             )
             Text(
                 text = if (whatsNew) {

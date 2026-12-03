@@ -44,5 +44,16 @@ sealed interface HomeUiState {
         val signInBanner: Boolean = false,
         /** Guests: popular in the whole world, after popular in their language. */
         val worldwide: ImmutableList<Stream> = persistentListOf(),
+        /** When Twitch last answered: a refresh that fails keeps the rows, and the first row then says how old they are. */
+        val updatedAtMillis: Long = 0L,
     ) : HomeUiState
+}
+
+/** Rows older than this say so under the first row's title ("обновлено 7 мин назад"); fresh ones say nothing. */
+const val HomeStaleHintMillis = 5 * 60_000L
+
+/** Whole minutes since the rows were loaded once they count as stale, else null (no hint). */
+fun staleMinutes(updatedAtMillis: Long, nowMillis: Long): Long? {
+    val age = nowMillis - updatedAtMillis
+    return if (updatedAtMillis > 0 && age >= HomeStaleHintMillis) age / 60_000L else null
 }

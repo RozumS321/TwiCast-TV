@@ -265,4 +265,15 @@ class HomeViewModelTest {
         assertTrue(prefetch.takeReady() != null)
         assertEquals(null, prefetch.takeReady())
     }
+
+    @Test
+    fun `content carries when Twitch answered, for the stale hint`() = runTest(mainRule.dispatcher) {
+        streams.followed = AppResult.Success(listOf(stream("1")))
+        advanceTimeBy(5_000)
+
+        viewModel().uiState.test {
+            skipItems(1)
+            assertEquals(mainRule.dispatcher.scheduler.currentTime, (awaitItem() as HomeUiState.Content).updatedAtMillis)
+        }
+    }
 }

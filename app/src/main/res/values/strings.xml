@@ -22,7 +22,7 @@
     </plurals>
     <string name="home_followed_none">None of your followed channels is live</string>
     <string name="home_row_followed">Live from your follows</string>
-    <string name="home_row_followed_hint">updated just now</string>
+    <string name="home_row_stale">updated %d min ago</string>
     <string name="home_row_recommended">Recommended</string>
     <string name="home_row_recommended_hint">based on your categories</string>
     <string name="home_row_regional">Popular in your region</string>

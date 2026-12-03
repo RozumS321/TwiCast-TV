@@ -21,7 +21,7 @@
     </plurals>
     <string name="home_followed_none">Никто из подписок сейчас не в эфире</string>
     <string name="home_row_followed">В эфире из ваших подписок</string>
-    <string name="home_row_followed_hint">обновлено только что</string>
+    <string name="home_row_stale">обновлено %d мин назад</string>
     <string name="home_row_recommended">Рекомендации</string>
     <string name="home_row_recommended_hint">по вашим категориям</string>
     <string name="home_row_regional">Популярное в регионе</string>

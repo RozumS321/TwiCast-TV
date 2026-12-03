@@ -20,7 +20,7 @@
     </plurals>
     <string name="home_followed_none">Ніхто з підписок зараз не в ефірі</string>
     <string name="home_row_followed">В ефірі з ваших підписок</string>
-    <string name="home_row_followed_hint">оновлено щойно</string>
+    <string name="home_row_stale">оновлено %d хв тому</string>
     <string name="home_row_recommended">Рекомендації</string>
     <string name="home_row_recommended_hint">за вашими категоріями</string>
     <string name="home_row_regional">Популярне в регіоні</string>

@@ -27,6 +27,7 @@ import app.twicast.tv.R
 import app.twicast.tv.core.designsystem.component.EmptyState
 import app.twicast.tv.core.designsystem.component.ErrorState
 import app.twicast.tv.core.designsystem.component.KeepFocusedVisibleScroll
+import app.twicast.tv.core.designsystem.format.MinuteClock
 import app.twicast.tv.core.designsystem.theme.TwiDimens
 import app.twicast.tv.core.designsystem.theme.TwiTheme
 import app.twicast.tv.data.model.Stream
@@ -118,7 +119,8 @@ private fun HomeContent(
             row("followed", state.followedLive, topModifier) { key, streams ->
                 StreamRow(
                     title = stringResource(R.string.home_row_followed),
-                    hint = stringResource(R.string.home_row_followed_hint),
+                    // Nothing while fresh ("обновлено только что" said nothing); the age once a refresh failed.
+                    hint = staleMinutes(state.updatedAtMillis, MinuteClock.now)?.let { stringResource(R.string.home_row_stale, it) },
                     streams = streams,
                     onStreamClick = onStreamClick,
                     followed = true,

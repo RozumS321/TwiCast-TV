@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -368,13 +371,17 @@ private fun SidebarItemRow(
         Box(Modifier.size(TwiDimens.SidebarItemHeight), contentAlignment = Alignment.Center) {
             Icon(item.icon, contentDescription = item.label, tint = iconColor, modifier = Modifier.size(TwiDimens.NavigationIconSize))
             if (item.badgeCount > 0) {
-                // Collapsed only: fades out as the label (and the row-end count) fade in.
-                SidebarCount(
-                    item.badgeCount,
+                // Collapsed only: just the live lamp at the icon's corner (a numbered capsule sat over the heart);
+                // it fades out as the label and the row-end count fade in.
+                Box(
                     Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = TwiDimens.SidebarDotInset)
-                        .graphicsLayer { alpha = 1f - state.labelAlpha },
+                        .align(Alignment.Center)
+                        .offset(x = TwiDimens.NavigationIconSize / 2, y = -TwiDimens.NavigationIconSize / 2 + CollapsedLampLift)
+                        .graphicsLayer { alpha = 1f - state.labelAlpha }
+                        .size(CollapsedLampSize)
+                        .border(CollapsedLampRim, CountCapsule, CircleShape)
+                        .padding(CollapsedLampRim)
+                        .background(colors.live, CircleShape),
                 )
             }
         }
@@ -389,40 +396,39 @@ private fun SidebarItemRow(
             Spacer(Modifier.weight(1f))
             SidebarCount(
                 item.badgeCount,
-                Modifier.padding(end = TwiDimens.SidebarCountEndPadding).graphicsLayer { alpha = state.labelAlpha },
+                color = if (isFocused) colors.inverseOnSurface else colors.onSurfaceVariant,
+                modifier = Modifier.padding(end = TwiDimens.SidebarCountEndPadding).graphicsLayer { alpha = state.labelAlpha },
             )
         }
     }
 }
 
-/** "● 4": the live lamp and how many follows are on air, on a dark capsule; "99+" beyond. */
+/** "● 4" at the end of an expanded row: the live lamp and how many follows are on air, quiet text; "99+" beyond. */
 @Composable
-private fun SidebarCount(count: Int, modifier: Modifier = Modifier) {
-    val colors = TwiTheme.colors
+private fun SidebarCount(count: Int, color: Color, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CountLampGap),
-        modifier = modifier
-            .background(CountCapsule, CircleShape)
-            .padding(horizontal = CountHorizontalPadding, vertical = CountVerticalPadding),
+        modifier = modifier,
     ) {
-        Box(Modifier.size(CountLampSize).background(colors.live, CircleShape))
+        Box(Modifier.size(CountLampSize).background(TwiTheme.colors.live, CircleShape))
         Text(
             text = if (count > MaxShownCount) "$MaxShownCount+" else count.toString(),
             style = TwiTheme.typography.count.copy(
+                fontWeight = FontWeight.Medium,
                 lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
             ),
-            color = CountText,
+            color = color,
             maxLines = 1,
         )
     }
 }
 
-/** Fixed, not themed: the capsule must read the same on the rail, a light focused pill and glass. */
+/** The collapsed lamp's rim: fixed, it must part the lamp from the icon on the rail, a light focused pill and glass. */
 private val CountCapsule = Color(0xE6141415)
-private val CountText = Color(0xFFEDEDED)
-private val CountLampSize = 6.dp
-private val CountLampGap = 4.dp
-private val CountHorizontalPadding = 6.dp
-private val CountVerticalPadding = 3.dp
+private val CountLampSize = 8.dp
+private val CountLampGap = 6.dp
+private val CollapsedLampSize = 12.dp
+private val CollapsedLampRim = 2.dp
+private val CollapsedLampLift = 2.dp
 

@@ -131,7 +131,8 @@ object TwiDimens {
     val SidebarCountMinSize = 20.dp
     val SidebarCountHorizontalPadding = 6.dp
     val SidebarCountEndPadding = 14.dp
-    val SidebarDotInset = 6.dp
+    /** An off-air channel's avatar in the middle of its card's preview (canvas "Главная · полировка", 4). */
+    val OfflineAvatarSize = 64.dp
     /** Recording seek bar (mockups "Плеер · запись, …"). */
     val SeekBarHeight = 28.dp
     val WatchedStripHeight = 5.dp

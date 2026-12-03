@@ -67,7 +67,7 @@ private val RowPadding = PaddingValues(
 @Composable
 fun StreamRow(
     title: String,
-    hint: String,
+    hint: String?,
     streams: ImmutableList<Stream>,
     onStreamClick: (Stream) -> Unit,
     modifier: Modifier = Modifier,
@@ -96,7 +96,7 @@ fun StreamRow(
                 .enterAtFocusColumn(focusTargets, LocalFocusColumnAnchor.current),
         ) {
             itemsIndexed(streams, key = { _, it -> it.id }, contentType = { _, _ -> "stream" }) { index, stream ->
-                // No hero above the rows any more, so the card itself carries the title, the channel and category under it.
+                // Every home row looks the same: avatar, the stream title, "channel · category" under it.
                 StreamCard(
                     title = stream.cardTitle(),
                     subtitle = stream.cardSubtitle(),
@@ -105,7 +105,6 @@ fun StreamRow(
                     avatarUrl = stream.avatarUrl,
                     onClick = { onStreamClick(stream) },
                     dense = true,
-                    showAvatar = false,
                     uptimeText = stream.startedAtMillis?.let { formatUptimeShort(it, MinuteClock.now) },
                     modifier = (if (takesInitialFocus && index == 0) Modifier.requestInitialFocus() else Modifier)
                         .focusColumnItem(focusTargets, stream.id),
@@ -197,6 +196,7 @@ private fun RecentCard(
                     onClick = { onChannelClick(entry.channelLogin) },
                     dense = true,
                     live = false,
+                    offline = true,
                     modifier = modifier,
                 )
             }
@@ -210,13 +210,15 @@ private class StartReset(private var pending: Boolean) {
 }
 
 @Composable
-private fun RowHeader(title: String, hint: String) {
+private fun RowHeader(title: String, hint: String?) {
     Row(
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(TwiDimens.RowHintSpacing),
         modifier = Modifier.padding(start = TwiDimens.ContentStartPadding),
     ) {
         Text(title, style = TwiTheme.typography.rowTitleDense, color = TwiTheme.colors.onSurface, modifier = Modifier.alignByBaseline())
-        Text(hint, style = TwiTheme.typography.caption, color = TwiTheme.colors.onSurfaceVariant, modifier = Modifier.alignByBaseline())
+        if (hint != null) {
+            Text(hint, style = TwiTheme.typography.caption, color = TwiTheme.colors.onSurfaceVariant, modifier = Modifier.alignByBaseline())
+        }
     }
 }
