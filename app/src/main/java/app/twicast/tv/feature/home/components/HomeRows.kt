@@ -96,10 +96,10 @@ fun StreamRow(
                 .enterAtFocusColumn(focusTargets, LocalFocusColumnAnchor.current),
         ) {
             itemsIndexed(streams, key = { _, it -> it.id }, contentType = { _, _ -> "stream" }) { index, stream ->
-                // Mockup "Главная": the channel and its category under the card; the title is in the hero above.
+                // No hero above the rows any more, so the card itself carries the title, the channel and category under it.
                 StreamCard(
-                    title = stream.channelName,
-                    subtitle = stream.categoryName,
+                    title = stream.cardTitle(),
+                    subtitle = stream.cardSubtitle(),
                     viewerCountText = formatViewerCount(stream.viewerCount),
                     thumbnailUrl = rememberTwitchImageUrl(stream.thumbnailTemplate, TwiDimens.StreamCardDenseWidth, TwiAspect.Thumbnail),
                     avatarUrl = stream.avatarUrl,
@@ -176,8 +176,8 @@ private fun RecentCard(
             val stream = item.stream
             if (stream != null) {
                 StreamCard(
-                    title = stream.title,
-                    subtitle = listOf(stream.channelName, stream.categoryName).filter { it.isNotEmpty() }.joinToString(" · "),
+                    title = stream.cardTitle(),
+                    subtitle = stream.cardSubtitle(),
                     viewerCountText = formatViewerCount(stream.viewerCount),
                     thumbnailUrl = rememberTwitchImageUrl(stream.thumbnailTemplate, TwiDimens.StreamCardDenseWidth, TwiAspect.Thumbnail),
                     avatarUrl = stream.avatarUrl,
