@@ -16,9 +16,9 @@
     <string name="error_rate_limited">Забагато запитів до Twitch. Зачекайте хвилину.</string>
     <string name="error_unauthorized">Сесія Twitch закінчилася. Увійдіть знову.</string>
     <string name="error_not_configured">Не задано Client ID Twitch: впишіть twitch.clientId у local.properties і перезберіть.</string>
-    <string name="error_not_found">Нічого не знайдено.</string>
+    <string name="error_not_found">Нічого не знайдено</string>
     <string name="error_unknown">Щось пішло не так. Спробуйте ще раз.</string>
-    <string name="empty_streams">Зараз ніхто не в ефірі.</string>
+    <string name="empty_streams">Зараз ніхто не в ефірі</string>
     <string name="uptime_short_hours">%d год</string>
     <string name="uptime_short_minutes">%d хв</string>
 </resources>

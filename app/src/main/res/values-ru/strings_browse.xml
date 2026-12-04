@@ -6,11 +6,11 @@
     <string name="categories_filter_irl">IRL</string>
     <string name="categories_filter_music">Музыка</string>
     <string name="categories_filter_creative">Творчество</string>
-    <string name="categories_empty_filter">Среди загруженных категорий в этом разделе ничего нет.</string>
+    <string name="categories_empty_filter">Среди загруженных категорий в этом разделе ничего нет</string>
 
     <string name="category_streams_back">Назад к категориям</string>
     <string name="category_streams_all_languages">Все языки</string>
-    <string name="category_streams_empty">В этой категории сейчас никто не в эфире на выбранном языке.</string>
+    <string name="category_streams_empty">В этой категории сейчас никто не в эфире на выбранном языке</string>
 
     <string name="search_space">Пробел</string>
     <string name="search_erase">Стереть</string>

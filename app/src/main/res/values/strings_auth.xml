@@ -10,7 +10,7 @@
     <string name="login_waiting">Waiting for confirmation…</string>
     <string name="login_code_valid_for">Code valid for %s more</string>
     <string name="login_requesting_code">Getting a code…</string>
-    <string name="login_code_expired">The code has expired — get a new one.</string>
+    <string name="login_code_expired">The code has expired — get a new one</string>
     <string name="login_new_code">New code</string>
     <string name="login_qr_caption">Point your phone camera here</string>
     <string name="login_continue_as_guest">Continue without signing in</string>

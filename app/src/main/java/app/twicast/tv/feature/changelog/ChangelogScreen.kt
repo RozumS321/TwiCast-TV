@@ -34,6 +34,7 @@ import app.twicast.tv.R
 import app.twicast.tv.core.designsystem.component.ErrorState
 import app.twicast.tv.core.designsystem.component.KeepFocusedVisibleScroll
 import app.twicast.tv.core.designsystem.component.SkeletonBlock
+import app.twicast.tv.core.designsystem.component.StatusLabel
 import app.twicast.tv.core.designsystem.component.TwiPrimaryButton
 import app.twicast.tv.core.designsystem.component.focusRing
 import app.twicast.tv.core.designsystem.component.rememberFocusProgress
@@ -213,7 +214,8 @@ private fun ReleaseCard(release: AppRelease, installed: Boolean, modifier: Modif
 private fun NotesGroup(title: String, color: Color, items: List<String>) {
     if (items.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(TwiDimens.CardTextSpacing)) {
-        Text(title.uppercase(locale()), style = TwiTheme.typography.overline, color = color)
+        // The section's color lives only in its lamp; the word stays quiet, in sentence case.
+        StatusLabel(title, TwiTheme.colors.onSurface, lamp = color)
         items.forEach { Text("• $it", style = TwiTheme.typography.body, color = TwiTheme.colors.onSurfaceSecondary) }
     }
 }

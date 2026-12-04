@@ -119,9 +119,9 @@ private fun GuestChoice(onContinueAsGuest: () -> Unit) {
 private fun LoginHeader() {
     Column(verticalArrangement = Arrangement.spacedBy(TwiDimens.LoginHeaderSpacing)) {
         Text(
-            text = stringResource(R.string.login_overline).uppercase(),
-            style = TwiTheme.typography.overline,
-            color = TwiTheme.colors.primaryStrong,
+            text = stringResource(R.string.login_overline),
+            style = TwiTheme.typography.bodySmall,
+            color = TwiTheme.colors.onSurfaceVariant,
         )
         Text(stringResource(R.string.login_title), style = TwiTheme.typography.loginTitle, color = TwiTheme.colors.onSurface)
     }

@@ -6,7 +6,7 @@
     <string name="nav_following">Підписки</string>
     <string name="nav_profile">Профіль</string>
 
-    <string name="badge_live">LIVE</string>
+    <string name="badge_live">В ефірі</string>
     <string name="action_retry">Повторити</string>
     <string name="action_back">Назад</string>
     <string name="action_sign_out">Вийти з акаунта</string>

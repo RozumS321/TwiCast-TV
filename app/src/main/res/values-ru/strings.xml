@@ -7,7 +7,7 @@
     <string name="nav_following">Подписки</string>
     <string name="nav_profile">Профиль</string>
 
-    <string name="badge_live">LIVE</string>
+    <string name="badge_live">В эфире</string>
     <string name="action_retry">Повторить</string>
     <string name="action_back">Назад</string>
     <string name="action_sign_out">Выйти из аккаунта</string>

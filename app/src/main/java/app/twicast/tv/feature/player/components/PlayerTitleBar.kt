@@ -2,35 +2,33 @@ package app.twicast.tv.feature.player.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
 import app.twicast.tv.R
-import app.twicast.tv.core.designsystem.component.LiveBadge
+import app.twicast.tv.core.designsystem.component.LiveLabel
+import app.twicast.tv.core.designsystem.component.StatusLabel
 import app.twicast.tv.core.designsystem.theme.TwiDimens
-import app.twicast.tv.core.designsystem.theme.TwiShapes
 import app.twicast.tv.core.designsystem.theme.TwiTheme
 
 private const val TitleMaxLines = 2
 
 /**
  * Mockup "Плеер · панель управления": the stream's title over the top of the video while the controls are up,
- * on a dark fade so any picture keeps it readable. LIVE for a broadcast, "ЗАПИСЬ" for a recording.
+ * on a dark fade so any picture keeps it readable. "В эфире" with the lamp for a broadcast, "Запись" for a recording, above the title.
  */
 @Composable
 fun PlayerTitleBar(title: String, live: Boolean, modifier: Modifier = Modifier) {
     val colors = TwiTheme.colors
-    Row(
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(TwiDimens.PlayerTitleGap),
+    Column(
+        verticalArrangement = Arrangement.spacedBy(TwiDimens.PlayerTitleGap),
         modifier = modifier
             .fillMaxWidth()
             .background(Brush.verticalGradient(listOf(colors.overlay, colors.overlay.copy(alpha = 0f))))
@@ -42,17 +40,9 @@ fun PlayerTitleBar(title: String, live: Boolean, modifier: Modifier = Modifier) 
             ),
     ) {
         if (live) {
-            LiveBadge(Modifier.padding(top = TwiDimens.PlayerTitleBadgeOffset))
+            LiveLabel(color = colors.onOverlayVariant)
         } else {
-            Text(
-                stringResource(R.string.player_recording_badge),
-                style = TwiTheme.typography.tag,
-                color = colors.onOverlay,
-                modifier = Modifier
-                    .padding(top = TwiDimens.PlayerTitleBadgeOffset)
-                    .background(colors.onOverlay.copy(alpha = RecordingBadgeAlpha), TwiShapes.Badge)
-                    .padding(horizontal = TwiDimens.CountHorizontalPadding, vertical = TwiDimens.BadgeVerticalPadding),
-            )
+            StatusLabel(stringResource(R.string.player_recording_badge), colors.onOverlayVariant)
         }
         Text(
             title,
@@ -65,4 +55,3 @@ fun PlayerTitleBar(title: String, live: Boolean, modifier: Modifier = Modifier) 
     }
 }
 
-private const val RecordingBadgeAlpha = 0.18f

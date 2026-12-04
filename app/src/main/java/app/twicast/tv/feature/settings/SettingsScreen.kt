@@ -198,7 +198,7 @@ private fun PlayerCard(option: PlayerOption, selected: Boolean, onClick: () -> U
             .padding(TwiDimens.ChannelAboutPadding),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(option.title), style = TwiTheme.typography.listTitle, color = colors.onSurface, modifier = Modifier.weight(1f))
+            Text(stringResource(option.title), style = TwiTheme.typography.listItem, color = colors.onSurface, modifier = Modifier.weight(1f))
             RadioMark(selected)
         }
         val recommended = option.engine == PlayerEngine.TwiCast

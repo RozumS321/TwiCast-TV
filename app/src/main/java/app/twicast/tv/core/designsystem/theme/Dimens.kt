@@ -52,6 +52,7 @@ object TwiDimens {
     val BadgeInset = 10.dp
     val LiveLampSize = 8.dp
     val LiveLampRim = 2.dp
+    val StatusLabelGap = 8.dp
     val TimeBadgeHorizontalPadding = 6.dp
     val TimeBadgeVerticalPadding = 2.dp
     /** Between the category and the viewers under a card. */
@@ -121,10 +122,9 @@ object TwiDimens {
     val PlayerControlsSpacing = 16.dp
     val PlayerAvatarSize = 48.dp
     /** The stream's title over the video (mockup "Плеер · панель управления"). */
-    val PlayerTitleGap = 14.dp
+    val PlayerTitleGap = 8.dp
     val PlayerTitleTopPadding = 30.dp
     val PlayerTitleBottomPadding = 64.dp
-    val PlayerTitleBadgeOffset = 4.dp
     val PlayerTitleMaxWidth = 980.dp
     val PlayerChannelPadding = 6.dp
     /** Live count on "Подписки" in the sidebar (mockup "Сайдбар · эфиры в подписках"). */

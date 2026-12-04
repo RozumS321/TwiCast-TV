@@ -9,7 +9,7 @@
     <string name="login_waiting">Чекаємо на підтвердження…</string>
     <string name="login_code_valid_for">Код дійсний ще %s</string>
     <string name="login_requesting_code">Отримуємо код…</string>
-    <string name="login_code_expired">Термін дії коду минув — отримайте новий.</string>
+    <string name="login_code_expired">Термін дії коду минув — отримайте новий</string>
     <string name="login_new_code">Новий код</string>
     <string name="login_qr_caption">Наведіть камеру телефона</string>
     <string name="login_continue_as_guest">Продовжити без входу</string>

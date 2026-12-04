@@ -53,7 +53,7 @@ fun FollowQrDialog(login: String, displayName: String, followed: Boolean, onDone
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(TwiDimens.LoginBlockSpacing), modifier = Modifier.weight(1f)) {
                 Column(verticalArrangement = Arrangement.spacedBy(TwiDimens.LoginHeaderSpacing)) {
-                    Text(stringResource(R.string.follow_overline), style = TwiTheme.typography.overline, color = colors.primaryStrong)
+                    Text(stringResource(R.string.follow_overline), style = TwiTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     Text(
                         stringResource(if (followed) R.string.follow_title_unfollow else R.string.follow_title_follow, displayName),
                         style = TwiTheme.typography.loginTitle,

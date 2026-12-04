@@ -22,10 +22,10 @@
     <string name="channel_clips">Популярні кліпи</string>
     <string name="channel_clips_hint">за 30 днів</string>
     <string name="channel_about">Інформація</string>
-    <string name="channel_no_media">У каналу поки немає записів ефірів і кліпів.</string>
+    <string name="channel_no_media">У каналу поки немає записів ефірів і кліпів</string>
 
     <string name="channel_follow">Підписатися</string>
-    <string name="follow_overline">ЧЕРЕЗ ТЕЛЕФОН</string>
+    <string name="follow_overline">Через телефон</string>
     <string name="follow_title_follow">Підписатися на %s</string>
     <string name="follow_title_unfollow">Відписатися від %s</string>
     <string name="follow_step_scan">Наведіть камеру телефона на код</string>

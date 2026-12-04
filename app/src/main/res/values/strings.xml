@@ -10,7 +10,7 @@
     <string name="nav_following">Following</string>
     <string name="nav_profile">Profile</string>
 
-    <string name="badge_live">LIVE</string>
+    <string name="badge_live">Live</string>
     <string name="action_retry">Retry</string>
     <string name="action_back">Back</string>
     <string name="action_sign_out">Sign out</string>

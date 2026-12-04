@@ -36,8 +36,7 @@ import app.twicast.tv.core.designsystem.component.Avatar
 import app.twicast.tv.core.designsystem.component.CategoryCard
 import app.twicast.tv.core.designsystem.component.EmptyState
 import app.twicast.tv.core.designsystem.component.ErrorState
-import app.twicast.tv.core.designsystem.component.LiveBadge
-import app.twicast.tv.core.designsystem.component.TwiTag
+import app.twicast.tv.core.designsystem.component.LiveLabel
 import app.twicast.tv.core.designsystem.component.focusRing
 import app.twicast.tv.core.designsystem.component.focusTransform
 import app.twicast.tv.core.designsystem.component.rememberFocusProgress
@@ -135,7 +134,7 @@ private fun ChannelRow(channel: ChannelSearchResult, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (channel.isLive) LiveBadge(large = true) else TwiTag(stringResource(R.string.search_offline), dense = true)
+        if (channel.isLive) LiveLabel() else Text(stringResource(R.string.search_offline), style = TwiTheme.typography.bodySmall, color = colors.onSurfaceFaint)
     }
 }
 

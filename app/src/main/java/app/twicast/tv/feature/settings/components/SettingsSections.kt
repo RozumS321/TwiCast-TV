@@ -244,7 +244,7 @@ private fun SwitchCard(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TwiDimens.CardTextSpacing)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TwiDimens.ChipSpacing)) {
-                Text(title, style = TwiTheme.typography.listTitle, color = colors.onSurface)
+                Text(title, style = TwiTheme.typography.listItem, color = colors.onSurface)
                 if (tag != null) {
                     Text(
                         tag,

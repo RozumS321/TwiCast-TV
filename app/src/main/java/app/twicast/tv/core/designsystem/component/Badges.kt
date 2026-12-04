@@ -1,9 +1,16 @@
 package app.twicast.tv.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.Text
 import app.twicast.tv.R
@@ -11,20 +18,26 @@ import app.twicast.tv.core.designsystem.theme.TwiDimens
 import app.twicast.tv.core.designsystem.theme.TwiShapes
 import app.twicast.tv.core.designsystem.theme.TwiTheme
 
-/** Red "LIVE" badge for previews. [large] is the hero size. */
+/**
+ * "В эфире" with the red lamp: the same signature as on the cards, in sentence case and without a plate.
+ * [color] is the text color; on video use onOverlay.
+ */
 @Composable
-fun LiveBadge(modifier: Modifier = Modifier, large: Boolean = false) {
-    Text(
-        text = stringResource(R.string.badge_live),
-        style = if (large) TwiTheme.typography.badgeLarge else TwiTheme.typography.badge,
-        color = TwiTheme.colors.onLive,
-        modifier = modifier
-            .background(TwiTheme.colors.live, if (large) TwiShapes.BadgeLarge else TwiShapes.Badge)
-            .padding(
-                horizontal = if (large) TwiDimens.BadgeLargeHorizontalPadding else TwiDimens.BadgeHorizontalPadding,
-                vertical = if (large) TwiDimens.BadgeLargeVerticalPadding else TwiDimens.BadgeVerticalPadding,
-            ),
-    )
+fun LiveLabel(modifier: Modifier = Modifier, color: Color = TwiTheme.colors.onSurfaceSecondary) {
+    StatusLabel(stringResource(R.string.badge_live), color, TwiTheme.colors.live, modifier)
+}
+
+/** A quiet status line: an optional colored lamp and a word in sentence case, e.g. "Запись". */
+@Composable
+fun StatusLabel(text: String, color: Color, lamp: Color? = null, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TwiDimens.StatusLabelGap),
+        modifier = modifier,
+    ) {
+        if (lamp != null) Box(Modifier.size(TwiDimens.LiveLampSize).background(lamp, CircleShape))
+        Text(text, style = TwiTheme.typography.bodySmall, color = color, maxLines = 1)
+    }
 }
 
 /** Viewer count on a dark translucent plate, e.g. "18,2 тыс". */

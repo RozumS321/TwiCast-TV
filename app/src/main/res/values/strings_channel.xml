@@ -18,10 +18,10 @@
     <string name="channel_clips">Popular clips</string>
     <string name="channel_clips_hint">last 30 days</string>
     <string name="channel_about">About</string>
-    <string name="channel_no_media">This channel has no past broadcasts or clips yet.</string>
+    <string name="channel_no_media">This channel has no past broadcasts or clips yet</string>
 
     <string name="channel_follow">Follow</string>
-    <string name="follow_overline">VIA YOUR PHONE</string>
+    <string name="follow_overline">Via your phone</string>
     <string name="follow_title_follow">Follow %s</string>
     <string name="follow_title_unfollow">Unfollow %s</string>
     <string name="follow_step_scan">Point your phone camera at the code</string>

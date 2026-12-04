@@ -59,6 +59,6 @@ private fun SegmentedTab(label: String, selected: Boolean, onClick: () -> Unit) 
             .height(TwiDimens.SegmentedTabHeight)
             .padding(horizontal = TwiDimens.SegmentedTabPadding),
     ) {
-        Text(label, style = TwiTheme.typography.tab, color = if (selected) colors.inverseOnSurface else colors.onSurfaceVariant)
+        Text(label, style = if (selected) TwiTheme.typography.tabActive else TwiTheme.typography.tab, color = if (selected) colors.inverseOnSurface else colors.onSurfaceVariant)
     }
 }

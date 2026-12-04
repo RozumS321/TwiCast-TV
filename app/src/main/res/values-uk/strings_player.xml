@@ -38,5 +38,5 @@
         <item quantity="many">%1$s і ще %2$d в ефірі</item>
         <item quantity="other">%1$s і ще %2$d в ефірі</item>
     </plurals>
-    <string name="player_recording_badge">ЗАПИС</string>
+    <string name="player_recording_badge">Запис</string>
 </resources>

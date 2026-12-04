@@ -29,7 +29,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import app.twicast.tv.R
 import app.twicast.tv.core.designsystem.component.Avatar
-import app.twicast.tv.core.designsystem.component.LiveBadge
+import app.twicast.tv.core.designsystem.component.LiveLabel
 import app.twicast.tv.core.designsystem.component.TwiSecondaryButton
 import app.twicast.tv.core.designsystem.component.focusRing
 import app.twicast.tv.core.designsystem.component.focusTransform
@@ -143,6 +143,6 @@ private fun HistoryRow(item: SearchHistoryItem, onClick: () -> Unit) {
                 maxLines = 1,
             )
         }
-        if (item.live) LiveBadge(large = true)
+        if (item.live) LiveLabel()
     }
 }

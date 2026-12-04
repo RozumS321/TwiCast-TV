@@ -14,9 +14,9 @@
     <string name="error_rate_limited">Too many requests to Twitch. Wait a minute.</string>
     <string name="error_unauthorized">Your Twitch session has expired. Sign in again.</string>
     <string name="error_not_configured">Twitch Client ID is missing: set twitch.clientId in local.properties and rebuild.</string>
-    <string name="error_not_found">Nothing found.</string>
+    <string name="error_not_found">Nothing found</string>
     <string name="error_unknown">Something went wrong. Try again.</string>
-    <string name="empty_streams">Nobody is live right now.</string>
+    <string name="empty_streams">Nobody is live right now</string>
     <string name="uptime_short_hours">%d h</string>
     <string name="uptime_short_minutes">%d min</string>
 </resources>

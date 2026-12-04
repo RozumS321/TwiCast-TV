@@ -26,7 +26,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.Text
 import app.twicast.tv.R
-import app.twicast.tv.core.designsystem.component.LiveBadge
+import app.twicast.tv.core.designsystem.component.LiveLabel
 import app.twicast.tv.core.designsystem.component.TwiPrimaryButton
 import app.twicast.tv.core.designsystem.component.TwiSecondaryButton
 import app.twicast.tv.core.designsystem.component.requestInitialFocus
@@ -115,7 +115,7 @@ private fun ChannelInfo(channel: ChannelPage, modifier: Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(TwiDimens.ChannelInfoSpacing), modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TwiDimens.ButtonSpacing)) {
             Text(channel.displayName, style = TwiTheme.typography.screenTitle, color = colors.onOverlay, maxLines = 1)
-            if (channel.stream != null) LiveBadge(large = true)
+            if (channel.stream != null) LiveLabel(color = colors.onOverlayVariant)
         }
         Text(statusLine(channel), style = TwiTheme.typography.body, color = colors.onOverlayVariant, maxLines = 1)
     }

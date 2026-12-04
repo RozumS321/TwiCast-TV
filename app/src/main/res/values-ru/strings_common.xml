@@ -16,9 +16,9 @@
     <string name="error_rate_limited">Слишком много запросов к Twitch. Подождите минуту.</string>
     <string name="error_unauthorized">Сессия Twitch истекла. Войдите снова.</string>
     <string name="error_not_configured">Не задан Client ID Twitch: впишите twitch.clientId в local.properties и пересоберите.</string>
-    <string name="error_not_found">Ничего не найдено.</string>
+    <string name="error_not_found">Ничего не найдено</string>
     <string name="error_unknown">Что-то пошло не так. Попробуйте ещё раз.</string>
-    <string name="empty_streams">Сейчас никто не в эфире.</string>
+    <string name="empty_streams">Сейчас никто не в эфире</string>
     <string name="uptime_short_hours">%d ч</string>
     <string name="uptime_short_minutes">%d мин</string>
 </resources>

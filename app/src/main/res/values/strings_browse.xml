@@ -6,11 +6,11 @@
     <string name="categories_filter_irl">IRL</string>
     <string name="categories_filter_music">Music</string>
     <string name="categories_filter_creative">Creative</string>
-    <string name="categories_empty_filter">Nothing in this section among the loaded categories.</string>
+    <string name="categories_empty_filter">Nothing in this section among the loaded categories</string>
 
     <string name="category_streams_back">Back to categories</string>
     <string name="category_streams_all_languages">All languages</string>
-    <string name="category_streams_empty">Nobody is live in this category in the selected language.</string>
+    <string name="category_streams_empty">Nobody is live in this category in the selected language</string>
 
     <string name="search_space">Space</string>
     <string name="search_erase">Delete</string>
