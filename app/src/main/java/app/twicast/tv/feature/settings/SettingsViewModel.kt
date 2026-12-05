@@ -66,6 +66,7 @@ class SettingsViewModel @Inject constructor(
             state.copy(warmTwitchPlayer = warm, freeMemoryInBackground = free, lowMemory = lowMemory)
         }.combine(settings.notifyLiveStarts) { state, notify -> state.copy(notifyLiveStarts = notify) }
         .combine(appearance.effects) { state, effects -> state.copy(effects = effects) }
+        .combine(appearance.festive) { state, festive -> state.copy(festive = festive) }
         .stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(StopTimeoutMillis),
@@ -103,6 +104,10 @@ class SettingsViewModel @Inject constructor(
 
     fun onEffectsChanged(enabled: Boolean) {
         viewModelScope.launch { appearance.setEffects(enabled) }
+    }
+
+    fun onFestiveChanged(enabled: Boolean) {
+        viewModelScope.launch { appearance.setFestive(enabled) }
     }
 
     fun onOpenChatChanged(open: Boolean) {

@@ -45,6 +45,9 @@
     <string name="settings_interface">Интерфейс</string>
     <string name="settings_effects">Эффекты интерфейса</string>
     <string name="settings_effects_hint">Живой фон, стекло и анимации. Выключите, если телевизор подтормаживает.</string>
+    <string name="settings_festive_section">Праздник</string>
+    <string name="settings_festive">Праздничное оформление</string>
+    <string name="settings_festive_hint">Гирлянда, снег и шапка на логотипе — до 14 января</string>
     <string name="settings_notify_live">Сообщать о начале эфиров</string>
     <string name="settings_notify_live_hint">Уведомление, когда канал из подписок начинает эфир, даже если TwiCast закрыт. Проверка раз в 15 минут.</string>
     <string name="settings_notifications">Уведомления</string>

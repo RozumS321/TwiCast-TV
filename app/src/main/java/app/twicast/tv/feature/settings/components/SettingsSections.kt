@@ -136,6 +136,21 @@ fun EffectsSection(effects: Boolean?, onEffectsChanged: (Boolean) -> Unit) {
     }
 }
 
+/** "Праздничное оформление": shown only in the New Year season, when there is something to turn off. */
+@Composable
+fun FestiveSection(festive: Boolean?, onFestiveChanged: (Boolean) -> Unit) {
+    if (festive == null) return
+    SettingsSection(R.string.settings_festive_section, hint = null) {
+        SwitchCard(
+            title = stringResource(R.string.settings_festive),
+            text = stringResource(R.string.settings_festive_hint),
+            checked = festive,
+            width = TwiDimens.SettingsWideToggleWidth,
+            onToggle = { onFestiveChanged(!festive) },
+        )
+    }
+}
+
 /** "Уведомления": "Сообщать о начале эфиров" — system notifications, checked in the background. */
 @Composable
 fun NotificationsSection(notify: Boolean?, onNotifyChanged: (Boolean) -> Unit) {

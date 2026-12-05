@@ -1,48 +1,40 @@
 package app.twicast.tv.navigation
 
-import app.twicast.tv.core.designsystem.format.MinuteClock
-import app.twicast.tv.core.designsystem.component.LaunchOverlay
-import kotlinx.coroutines.delay
-import app.twicast.tv.feature.screensaver.ScreensaverIdleMillis
-import app.twicast.tv.feature.screensaver.Screensaver
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.runtime.mutableLongStateOf
-import android.os.SystemClock
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import app.twicast.tv.core.designsystem.component.LaunchOrigin
-import app.twicast.tv.feature.update.UpdateViewModel
-import app.twicast.tv.feature.changelog.ChangelogRoute
-import app.twicast.tv.feature.changelog.ChangelogDestination
-import app.twicast.tv.data.update.AppRelease
-import androidx.core.content.ContextCompat
-import androidx.compose.ui.platform.LocalContext
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
-import android.os.Build
-import android.content.pm.PackageManager
 import android.Manifest
-import app.twicast.tv.data.repository.HistoryEntry
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
@@ -55,22 +47,32 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.twicast.tv.R
+import app.twicast.tv.core.designsystem.component.EmberBackground
+import app.twicast.tv.core.designsystem.component.FestiveGarland
+import app.twicast.tv.core.designsystem.component.LaunchOrigin
+import app.twicast.tv.core.designsystem.component.LaunchOverlay
+import app.twicast.tv.core.designsystem.component.LocalEmberBackdrop
 import app.twicast.tv.core.designsystem.component.SidebarItem
 import app.twicast.tv.core.designsystem.component.SidebarLayout
-import app.twicast.tv.core.designsystem.component.EmberBackground
-import app.twicast.tv.core.designsystem.component.LocalEmberBackdrop
+import app.twicast.tv.core.designsystem.component.Snowfall
 import app.twicast.tv.core.designsystem.component.rememberEmberBackdrop
+import app.twicast.tv.core.designsystem.format.MinuteClock
+import app.twicast.tv.core.designsystem.theme.TwiDimens
 import app.twicast.tv.core.designsystem.theme.TwiMotion
 import app.twicast.tv.core.designsystem.theme.TwiTheme
 import app.twicast.tv.data.model.AuthState
-import app.twicast.tv.data.model.User
-import app.twicast.tv.feature.auth.LoginRoute
 import app.twicast.tv.data.model.Category
 import app.twicast.tv.data.model.ChannelPage
 import app.twicast.tv.data.model.Stream
+import app.twicast.tv.data.model.User
+import app.twicast.tv.data.repository.HistoryEntry
+import app.twicast.tv.data.update.AppRelease
+import app.twicast.tv.feature.auth.LoginRoute
 import app.twicast.tv.feature.categories.CategoriesRoute
 import app.twicast.tv.feature.categories.CategoryStreamsDestination
 import app.twicast.tv.feature.categories.CategoryStreamsRoute
+import app.twicast.tv.feature.changelog.ChangelogDestination
+import app.twicast.tv.feature.changelog.ChangelogRoute
 import app.twicast.tv.feature.channel.ChannelDestination
 import app.twicast.tv.feature.channel.ChannelRoute
 import app.twicast.tv.feature.following.FollowingRoute
@@ -78,11 +80,15 @@ import app.twicast.tv.feature.home.HomeRoute
 import app.twicast.tv.feature.player.PlayerDestination
 import app.twicast.tv.feature.player.PlayerRoute
 import app.twicast.tv.feature.profile.ProfileRoute
+import app.twicast.tv.feature.screensaver.Screensaver
+import app.twicast.tv.feature.screensaver.ScreensaverIdleMillis
 import app.twicast.tv.feature.search.SearchRoute
 import app.twicast.tv.feature.settings.SettingsDestination
 import app.twicast.tv.feature.settings.SettingsRoute
 import app.twicast.tv.feature.update.UpdateRoute
+import app.twicast.tv.feature.update.UpdateViewModel
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.delay
 
 /** Root: on the first start a choice (sign in or go on as a guest), then the shell with the sidebar for both. */
 @Composable
@@ -137,6 +143,11 @@ private fun AuthGate(
     val backdrop = if (effects) rememberEmberBackdrop() else null
     Box(Modifier.fillMaxSize()) {
     if (backdrop != null) EmberBackground(backdrop, Modifier.fillMaxSize())
+    // Canvas "Новый год": snow over the storm, behind every screen; still while video or the screensaver covers it.
+    if (TwiTheme.festive) {
+        val snowColor = if (TwiTheme.colors.isDark) SnowOnDark else SnowOnLight
+        Snowfall(running = backdrop?.coveredByVideo != true, color = snowColor, modifier = Modifier.fillMaxSize())
+    }
     CompositionLocalProvider(LocalEmberBackdrop provides backdrop) {
     // Animate by gate type: the shell is not rebuilt when only the user's fields change.
     AnimatedContent(
@@ -321,11 +332,19 @@ private fun Shell(
             }
         }
     }
+    // Canvas "Новый год": the garland over the top edge of every screen but the player; the screensaver hides it.
+    if (TwiTheme.festive && !isPlayer && !idle) {
+        FestiveGarland(modifier = Modifier.fillMaxWidth().height(TwiDimens.GarlandHeight))
+    }
     if (idle) Screensaver(liveFollowedCount, Modifier.fillMaxSize())
     // The opened card's preview growing into the player, over everything (the sidebar hides at once).
     LaunchOverlay()
     }
 }
+
+/** Snow on the dark storm and on the pale one: white there would vanish. */
+private val SnowOnDark = Color.White.copy(alpha = 0.8f)
+private val SnowOnLight = Color(0xFF8C95B8)
 
 private fun NavDestination.topLevel(): TopLevelDestination? = TopLevelDestination.entries.firstOrNull { hasRoute(it.route::class) }
 

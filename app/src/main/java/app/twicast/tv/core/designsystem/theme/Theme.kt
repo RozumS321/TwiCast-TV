@@ -18,6 +18,7 @@ private const val DesignCanvasWidth = 1280f
 private val LocalTwiColors = staticCompositionLocalOf { LightTwiColorScheme }
 private val LocalTwiTypography = staticCompositionLocalOf { DefaultTwiTypography }
 private val LocalTwiEffects = staticCompositionLocalOf { false }
+private val LocalTwiFestive = staticCompositionLocalOf { false }
 
 object TwiTheme {
     val colors: TwiColorScheme
@@ -32,6 +33,11 @@ object TwiTheme {
     val effects: Boolean
         @Composable @ReadOnlyComposable
         get() = LocalTwiEffects.current
+
+    /** The New Year look: garland, snow, the hat on the logo (canvas "Новый год"). */
+    val festive: Boolean
+        @Composable @ReadOnlyComposable
+        get() = LocalTwiFestive.current
 }
 
 /**
@@ -41,7 +47,7 @@ object TwiTheme {
  * [darkTheme] is resolved by the caller from the user's choice in Settings.
  */
 @Composable
-fun TwiCastTheme(darkTheme: Boolean, effects: Boolean = false, content: @Composable () -> Unit) {
+fun TwiCastTheme(darkTheme: Boolean, effects: Boolean = false, festive: Boolean = false, content: @Composable () -> Unit) {
     // Effects: the storm behind glass surfaces, dark or light like the chosen theme.
     val colors = when {
         effects && darkTheme -> DarkTwiColorScheme.withGlass(TwiThemeConfig.effects)
@@ -83,6 +89,7 @@ fun TwiCastTheme(darkTheme: Boolean, effects: Boolean = false, content: @Composa
         LocalTwiColors provides colors,
         LocalTwiTypography provides DefaultTwiTypography,
         LocalTwiEffects provides effects,
+        LocalTwiFestive provides festive,
     ) {
         MaterialTheme(colorScheme = materialColors, content = content)
     }

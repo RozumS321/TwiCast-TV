@@ -25,6 +25,11 @@ interface AppearanceSettingsRepository {
     val effects: Flow<Boolean>
 
     suspend fun setEffects(enabled: Boolean)
+
+    /** "Праздничное оформление": garland, snow and the hat in the New Year season; on unless turned off. */
+    val festive: Flow<Boolean>
+
+    suspend fun setFestive(enabled: Boolean)
 }
 
 private val Context.appearanceSettingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "appearance_settings")
@@ -37,6 +42,7 @@ class DataStoreAppearanceSettingsRepository @Inject constructor(
     private val dataStore = context.appearanceSettingsDataStore
     private val themeModeKey = stringPreferencesKey("theme_mode")
     private val effectsKey = booleanPreferencesKey("effects")
+    private val festiveKey = booleanPreferencesKey("festive")
 
     override val themeMode: Flow<ThemeMode> = dataStore.data.map { preferences ->
         ThemeMode.entries.firstOrNull { it.name == preferences[themeModeKey] } ?: ThemeMode.System
@@ -52,5 +58,11 @@ class DataStoreAppearanceSettingsRepository @Inject constructor(
 
     override suspend fun setEffects(enabled: Boolean) {
         dataStore.edit { it[effectsKey] = enabled }
+    }
+
+    override val festive: Flow<Boolean> = dataStore.data.map { it[festiveKey] ?: true }
+
+    override suspend fun setFestive(enabled: Boolean) {
+        dataStore.edit { it[festiveKey] = enabled }
     }
 }

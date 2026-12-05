@@ -1,5 +1,8 @@
 package app.twicast.tv
 
+import androidx.compose.runtime.remember
+import app.twicast.tv.core.designsystem.theme.isFestiveSeason
+import java.time.LocalDate
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
@@ -91,6 +94,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by appearanceSettings.themeMode.collectAsStateWithLifecycle(initialValue = null)
             val effects by appearanceSettings.effects.collectAsStateWithLifecycle(initialValue = null)
+            val festive by appearanceSettings.festive.collectAsStateWithLifecycle(initialValue = false)
             // Until the choice is read the window background shows: drawing a guessed theme would flash.
             val mode = themeMode ?: return@setContent
             // Same for the effects: guessing them would flash the plain look before the glass one.
@@ -101,7 +105,9 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.Light -> false
                 ThemeMode.Dark -> true
             }
-            TwiCastTheme(darkTheme = darkTheme, effects = withEffects) {
+            // Read once per launch: the season starts and ends at night, when the TV is off anyway.
+            val today = remember { LocalDate.now() }
+            TwiCastTheme(darkTheme = darkTheme, effects = withEffects, festive = festive && isFestiveSeason(today)) {
                 // uiMode changes don't recreate the activity, so the XML window background must follow by hand.
                 val background = TwiTheme.colors.background
                 SideEffect { window.setBackgroundDrawable(ColorDrawable(background.toArgb())) }

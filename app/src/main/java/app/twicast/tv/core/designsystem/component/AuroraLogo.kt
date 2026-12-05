@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import app.twicast.tv.core.designsystem.theme.TwiLogoTokens
+import app.twicast.tv.core.designsystem.theme.TwiTheme
 import app.twicast.tv.core.designsystem.theme.TwiThemeConfig
 import kotlinx.coroutines.delay
 import kotlin.math.cos
@@ -88,9 +89,15 @@ fun rememberAuroraSeconds(animated: Boolean = true): State<Float> {
  * clipped to the play — no shader, so it runs on Android 11. Animated only in its own layer's draw phase.
  *
  * @param seconds the Aurora clock; pass the wordmark's to keep both flowing together.
+ * @param hat the New Year hat on the top right corner; it reaches outside the mark's bounds.
  */
 @Composable
-fun AuroraLogo(modifier: Modifier = Modifier, animated: Boolean = true, seconds: State<Float> = rememberAuroraSeconds(animated)) {
+fun AuroraLogo(
+    modifier: Modifier = Modifier,
+    animated: Boolean = true,
+    seconds: State<Float> = rememberAuroraSeconds(animated),
+    hat: Boolean = TwiTheme.festive,
+) {
     val tokens = TwiThemeConfig.logo
     Spacer(
         modifier
@@ -102,6 +109,7 @@ fun AuroraLogo(modifier: Modifier = Modifier, animated: Boolean = true, seconds:
                 onDrawBehind {
                     drawRoundRect(tokens.tile, cornerRadius = CornerRadius(side * TileCornerFraction))
                     clipPath(play) { drawAurora(tokens, seconds.value, window) }
+                    if (hat) drawFestiveHat(side)
                 }
             },
     )

@@ -48,6 +48,11 @@ private class FakeAppearance : AppearanceSettingsRepository {
     override suspend fun setEffects(enabled: Boolean) {
         effects.value = enabled
     }
+
+    override val festive = MutableStateFlow(true)
+    override suspend fun setFestive(enabled: Boolean) {
+        festive.value = enabled
+    }
 }
 
 private class FakeLanguages : LanguageSettingsRepository {
@@ -101,6 +106,18 @@ class SettingsViewModelTest {
         assertEquals(DefaultQuality.P720, saved.defaultQuality)
         assertEquals(ThemeMode.Dark, saved.themeMode)
         assertEquals(true, saved.openChatWithStream)
+    }
+
+    @Test
+    fun `the holiday look is on until turned off`() = runTest(mainRule.dispatcher) {
+        val appearance = FakeAppearance()
+        val viewModel = SettingsViewModel(FakeSettings(), appearance, FakeLanguages(), FakeOptimization(), bigDevice)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+
+        assertEquals(true, viewModel.uiState.value.festive)
+        viewModel.onFestiveChanged(false)
+        assertFalse(appearance.festive.value)
+        assertEquals(false, viewModel.uiState.value.festive)
     }
 
     @Test

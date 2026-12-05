@@ -42,6 +42,8 @@ data class SettingsUiState(
     val notifyLiveStarts: Boolean? = null,
     /** "Эффекты интерфейса"; null until read. */
     val effects: Boolean? = null,
+    /** "Праздничное оформление"; null until read. */
+    val festive: Boolean? = null,
     /** Read synchronously (it is what the screen is drawn in), so never null. */
     val language: AppLanguage,
     /** The screen was just redrawn in a new language: the focus goes back to the language chips. */

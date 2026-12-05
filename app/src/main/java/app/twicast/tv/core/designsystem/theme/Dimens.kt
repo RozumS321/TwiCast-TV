@@ -20,6 +20,8 @@ object TwiDimens {
     val NavigationItemRadius = TwiThemeConfig.radius.button
     val SidebarLogoBottomSpacing = 20.dp
     val LogoMarkSize = 36.dp
+    /** Room for the New Year garland: the dip, the lamps and their glow. */
+    val GarlandHeight = 60.dp
 
     val ContentStartPadding = 40.dp
     val ContentEndPadding = 40.dp

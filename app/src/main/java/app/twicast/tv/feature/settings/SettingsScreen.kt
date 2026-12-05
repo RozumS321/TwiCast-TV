@@ -57,6 +57,9 @@ import app.twicast.tv.feature.settings.components.QualitySection
 import app.twicast.tv.feature.settings.components.SettingsMenu
 import app.twicast.tv.feature.settings.components.ThemeSection
 import app.twicast.tv.feature.settings.components.EffectsSection
+import app.twicast.tv.feature.settings.components.FestiveSection
+import app.twicast.tv.core.designsystem.theme.isFestiveSeason
+import java.time.LocalDate
 
 private class PlayerOption(val engine: PlayerEngine, val title: Int, val tag: Int, val text: Int, val note: Int)
 
@@ -89,6 +92,7 @@ fun SettingsScreen(
     onDefaultQualitySelected: (DefaultQuality) -> Unit,
     onThemeSelected: (ThemeMode) -> Unit,
     onEffectsChanged: (Boolean) -> Unit,
+    onFestiveChanged: (Boolean) -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
     onOpenChatChanged: (Boolean) -> Unit,
     onNotifyLiveStartsChanged: (Boolean) -> Unit,
@@ -104,6 +108,7 @@ fun SettingsScreen(
     ) {
         Text(stringResource(R.string.settings_title), style = TwiTheme.typography.screenTitle, color = TwiTheme.colors.onSurface)
         val menuRequester = remember { FocusRequester() }
+        val festiveSeason = remember { isFestiveSeason(LocalDate.now()) }
         CompositionLocalProvider(LocalSettingsTab provides menuRequester) {
         Row(horizontalArrangement = Arrangement.spacedBy(TwiDimens.SettingsSectionsSpacing)) {
             SettingsMenu(state.section, takesInitialFocus = !state.focusLanguage, onSectionFocused, selectedRequester = menuRequester)
@@ -131,6 +136,7 @@ fun SettingsScreen(
                     SettingsSection.System -> {
                         // «Эффекты интерфейса» are always on now: their switch is hidden (EffectsSection).
                         ThemeSection(state.themeMode, onThemeSelected)
+                        if (festiveSeason) FestiveSection(state.festive, onFestiveChanged)
                         LanguageSection(state.language, state.focusLanguage, onLanguageSelected)
                         NotificationsSection(state.notifyLiveStarts, onNotifyLiveStartsChanged)
                         AboutSection(BuildConfig.VERSION_NAME)
