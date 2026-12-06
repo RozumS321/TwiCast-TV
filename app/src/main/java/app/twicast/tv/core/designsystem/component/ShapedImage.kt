@@ -25,6 +25,8 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.size.Scale
 import coil3.toBitmap
+import app.twicast.tv.core.designsystem.image.rememberImageScale
+import kotlin.math.roundToInt
 
 /**
  * A picture with rounded corners (or a circle), drawn as one [shape] filled with the picture. Clipping a picture
@@ -43,12 +45,16 @@ fun ShapedImage(
 ) {
     val context = LocalContext.current
     var sizePx by remember { mutableStateOf(IntSize.Zero) }
-    // Loaded at the size it is shown: the painter itself is never drawn, so it cannot learn a size on its own.
-    val request = remember(url, sizePx) {
-        if (url == null || sizePx.width <= 0 || sizePx.height <= 0) {
+    val scale = rememberImageScale()
+    // Loaded at the size it is shown (at most 1080p sharp): the painter itself is never drawn, so it cannot learn
+    // a size on its own.
+    val request = remember(url, sizePx, scale) {
+        val w = (sizePx.width * scale).roundToInt()
+        val h = (sizePx.height * scale).roundToInt()
+        if (url == null || w <= 0 || h <= 0) {
             null
         } else {
-            ImageRequest.Builder(context).data(url).size(sizePx.width, sizePx.height).scale(Scale.FILL).build()
+            ImageRequest.Builder(context).data(url).size(w, h).scale(Scale.FILL).build()
         }
     }
     val painter = rememberAsyncImagePainter(request)

@@ -11,6 +11,7 @@ import app.twicast.tv.data.model.PlayerEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -69,9 +70,12 @@ class DataStorePlayerSettingsRepository @Inject constructor(
         dataStore.edit { it[preferredQualityKey] = qualityId }
     }
 
-    override val playerEngine: Flow<PlayerEngine> = dataStore.data.map { preferences ->
-        PlayerEngine.entries.firstOrNull { it.name == preferences[playerEngineKey] } ?: PlayerEngine.TwiCast
-    }
+    /**
+     * The Twitch player is switched off for everyone for now: its page kept a WebView process of ~130 MB alive on
+     * the TV. Everyone plays in the TwiCast player whatever was saved; the official embed stays only as the fallback
+     * when Twitch refuses a stream's playlist, and its choice in Settings is hidden.
+     */
+    override val playerEngine: Flow<PlayerEngine> = flowOf(PlayerEngine.TwiCast)
 
     override suspend fun setPlayerEngine(engine: PlayerEngine) {
         dataStore.edit { it[playerEngineKey] = engine.name }

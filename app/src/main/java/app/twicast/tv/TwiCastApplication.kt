@@ -20,7 +20,8 @@ private const val ImageCrossfadeMillis = 300
  * 32 MB held barely one screen, so coming back to a row decoded its previews again right while it scrolled in.
  * 48 MB keeps a few screens; the rest comes back from the disk cache.
  */
-private const val ImageMemoryCacheBytes = 48L * 1024 * 1024
+/** Previews are loaded at most 1080p sharp now, four times smaller on 4K: a smaller cache holds as many. */
+private const val ImageMemoryCacheBytes = 24L * 1024 * 1024
 
 @HiltAndroidApp
 class TwiCastApplication : Application(), SingletonImageLoader.Factory {

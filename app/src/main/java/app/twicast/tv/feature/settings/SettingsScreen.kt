@@ -129,7 +129,7 @@ fun SettingsScreen(
             ) {
                 when (state.section) {
                     SettingsSection.Player -> {
-                        PlayerSection(state.playerEngine, onPlayerSelected)
+                        // The Twitch player is off for now (PlayerSettingsRepository.playerEngine): no choice to show.
                         QualitySection(state.defaultQuality, state.loaded, onDefaultQualitySelected)
                         ChatSection(state.openChatWithStream, onOpenChatChanged)
                     }

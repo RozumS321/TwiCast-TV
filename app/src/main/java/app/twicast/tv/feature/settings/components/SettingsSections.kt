@@ -196,23 +196,26 @@ fun OptimizationSections(
     onWarmPlayerChanged: (Boolean) -> Unit,
     onFreeMemoryChanged: (Boolean) -> Unit,
 ) {
-    SettingsSection(R.string.settings_speed, R.string.settings_speed_hint) {
-        if (warmPlayer == null) return@SettingsSection
-        val enabled = warmAvailable && !lowMemory
-        SwitchCard(
-            title = stringResource(R.string.settings_warm_player),
-            text = stringResource(R.string.settings_warm_player_text),
-            tag = stringResource(R.string.settings_warm_player_cost, WarmPlayerCostMb),
-            checked = warmPlayer && enabled,
-            enabled = enabled,
-            note = when {
-                lowMemory -> stringResource(R.string.settings_warm_player_low_memory)
-                !warmAvailable -> stringResource(R.string.settings_warm_player_twitch_only)
-                else -> null
-            },
-            width = TwiDimens.SettingsWideToggleWidth,
-            onToggle = { onWarmPlayerChanged(!warmPlayer) },
-        )
+    // Only with the Twitch player, which is off for now: then the whole section is hidden.
+    if (warmAvailable) {
+        SettingsSection(R.string.settings_speed, R.string.settings_speed_hint) {
+            if (warmPlayer == null) return@SettingsSection
+            val enabled = warmAvailable && !lowMemory
+            SwitchCard(
+                title = stringResource(R.string.settings_warm_player),
+                text = stringResource(R.string.settings_warm_player_text),
+                tag = stringResource(R.string.settings_warm_player_cost, WarmPlayerCostMb),
+                checked = warmPlayer && enabled,
+                enabled = enabled,
+                note = when {
+                    lowMemory -> stringResource(R.string.settings_warm_player_low_memory)
+                    !warmAvailable -> stringResource(R.string.settings_warm_player_twitch_only)
+                    else -> null
+                },
+                width = TwiDimens.SettingsWideToggleWidth,
+                onToggle = { onWarmPlayerChanged(!warmPlayer) },
+            )
+        }
     }
     SettingsSection(R.string.settings_memory, R.string.settings_memory_hint) {
         if (freeMemory == null) return@SettingsSection
