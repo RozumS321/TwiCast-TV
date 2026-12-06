@@ -1,5 +1,9 @@
 package app.twicast.tv.core.designsystem.component
 
+import android.graphics.Bitmap
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,19 +18,26 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.twicast.tv.core.designsystem.theme.TwiBackdropStyle
 import app.twicast.tv.core.designsystem.theme.TwiThemeConfig
-import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 /*
  * Canvas "Новый год": a garland across the top of the screen, snow over the storm and a hat on the logo.
@@ -209,15 +220,52 @@ fun Snowfall(color: Color, modifier: Modifier = Modifier) {
             .graphicsLayer()
             .drawWithCache {
                 val unit = 1.dp.toPx()
+                // One soft flake, made once: a blurred drop a little longer than wide, so each step of the fall
+                // reads as motion rather than a dot jumping. Every flake is this picture, scaled and faded.
+                val sprite = snowflakeSprite()
+                val tint = ColorFilter.tint(color)
+                val spriteSize = IntSize(sprite.width, sprite.height)
                 onDrawBehind {
                     val t = clock()
                     for (flake in Flakes) {
                         val p = flakeAt(flake, t)
-                        drawCircle(color.copy(alpha = flake.alpha * color.alpha), radius = flake.radius * unit, center = Offset(p.x * size.width, p.y * size.height))
+                        // The visible core is about half the sprite: a soft edge around a flake of the old size.
+                        val w = flake.radius * unit * 4f
+                        val h = w * SnowflakeStretch
+                        drawImage(
+                            sprite,
+                            srcSize = spriteSize,
+                            dstOffset = IntOffset((p.x * size.width - w / 2).roundToInt(), (p.y * size.height - h / 2).roundToInt()),
+                            dstSize = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)),
+                            alpha = flake.alpha * color.alpha,
+                            colorFilter = tint,
+                            filterQuality = FilterQuality.Low,
+                        )
                     }
                 }
             },
     )
+}
+
+/** How much longer than wide a flake is drawn: a hint of motion blur along the fall. */
+private const val SnowflakeStretch = 1.5f
+private const val SnowflakeSpritePx = 32
+
+/** A white blurred dot on transparent: full in the middle, gone at the edge. */
+private fun snowflakeSprite(): ImageBitmap {
+    val px = SnowflakeSpritePx
+    val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val r = px / 2f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = RadialGradient(
+            r, r, r,
+            intArrayOf(android.graphics.Color.WHITE, android.graphics.Color.WHITE, android.graphics.Color.argb(90, 255, 255, 255), android.graphics.Color.TRANSPARENT),
+            floatArrayOf(0f, 0.3f, 0.6f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+    }
+    android.graphics.Canvas(bitmap).drawCircle(r, r, r, paint)
+    return bitmap.asImageBitmap()
 }
 
 // ---- Hat ----------------------------------------------------------------------------------------------------
