@@ -94,45 +94,43 @@ val LightTwiColorScheme = twiColorScheme(TwiThemeConfig.light, isDark = false)
 
 val DarkTwiColorScheme = twiColorScheme(TwiThemeConfig.dark, isDark = true)
 
-/** Glass over the Ember Bloom background ("Эффекты интерфейса"): surfaces turn translucent with a light rim. */
-fun TwiColorScheme.withGlass(tokens: TwiEffectsTokens) = copy(
+/**
+ * Surfaces over the living background ("Эффекты интерфейса"): solid, not glass (canvas "Варианты · без стекла", C).
+ * A see-through pane had to redraw the blurred storm behind it with every frame: about five layers per pixel on the
+ * TV GPU. Dark plates are a step above the dark storm, with a faint light rim.
+ */
+fun TwiColorScheme.withStormSurfaces(tokens: TwiEffectsTokens) = copy(
     background = tokens.emberBase,
-    // Frost, not a dark film: a faint light tint the background's light passes through. Over our soft, blurry
-    // background this reads as frosted glass even without real blur (Android 11 has none).
-    surface = White.copy(alpha = tokens.glassAlpha),
-    surfaceVariant = White.copy(alpha = GlassRaisedAlpha),
-    outline = White.copy(alpha = tokens.glassRimAlpha),
-    outlineVariant = White.copy(alpha = tokens.glassRimAlpha),
+    surface = StormSurface,
+    surfaceVariant = StormSurfaceRaised,
+    outline = White.copy(alpha = StormRimAlpha),
+    outlineVariant = White.copy(alpha = StormRimAlpha),
     surfaceOverlay = GlassTint.copy(alpha = DenseGlassAlpha),
-    // Glass behind a dialog would let the screen show through its text: dialogs stay solid.
     dialog = GlassDialog,
     dialogInset = GlassDialogInset,
 )
 
-/**
- * Light effects (canvas "Эффекты · светлая тема"): frosted white glass over the pale storm; dialogs stay solid white.
- */
-fun TwiColorScheme.withLightGlass(tokens: TwiEffectsTokens) = copy(
+/** Light effects (canvas "Эффекты · светлая тема"): solid near-white plates over the pale storm, a dark hairline. */
+fun TwiColorScheme.withLightStormSurfaces(tokens: TwiEffectsTokens) = copy(
     background = tokens.stormLight.ground,
-    surface = White.copy(alpha = LightGlassAlpha),
-    surfaceVariant = White.copy(alpha = LightGlassRaisedAlpha),
-    // A dark hairline: white glass on a light room needs an edge to read as a pane at all.
-    outline = Black.copy(alpha = LightGlassRimAlpha),
-    outlineVariant = Black.copy(alpha = LightGlassRimAlpha),
+    surface = LightStormSurface,
+    surfaceVariant = White,
+    outline = Black.copy(alpha = LightStormRimAlpha),
+    outlineVariant = Black.copy(alpha = LightStormRimAlpha),
     surfaceOverlay = White.copy(alpha = DenseGlassAlpha),
     dialog = White,
     dialogInset = LightDialogInset,
 )
 
+private val StormSurface = Color(0xFF19191E)
+private val StormSurfaceRaised = Color(0xFF222228)
+private const val StormRimAlpha = 0.06f
+private val LightStormSurface = Color(0xFFFAF9FC)
 private val LightDialogInset = Color(0xFFEFEFF1)
-private const val LightGlassAlpha = 0.5f
-private const val LightGlassRaisedAlpha = 0.7f
-private const val LightGlassRimAlpha = 0.14f
+private const val LightStormRimAlpha = 0.1f
 
-/** Lighter than the dark room behind it, so glass reads as a frosted pane, not a hole. */
 private val GlassTint = Color(0xFF2C2B30)
 private val GlassDialog = Color(0xFF1A1A1D)
 private val GlassDialogInset = Color(0xFF232326)
-private const val GlassRaisedAlpha = 0.14f
-/** Sidebar and panels over the effects background: glass, but dense enough to read as a surface. */
+/** Overlays over the effects background: dense enough to read as a surface. */
 private const val DenseGlassAlpha = 0.94f

@@ -133,8 +133,7 @@ data class TwiEffectsTokens(
     val bloomLoopMillis: Int,
     /** Film grain over the background. */
     val grainAlpha: Float,
-    /** Glass: a translucent surface with a light rim and a soft highlight at the top. */
-    val glassAlpha: Float,
+    /** The player's glass over video: a light rim and a soft highlight at the top. */
     val glassRimAlpha: Float,
     val glassHighlightAlpha: Float,
 )
@@ -204,7 +203,6 @@ val TwiThemeConfig = TwiThemeTokens(
         emberBase = Color(0xFF0B0A10),
         bloomLoopMillis = 10_000,
         grainAlpha = 0.09f,
-        glassAlpha = 0.10f,
         glassRimAlpha = 0.10f,
         // No glossy highlight: it made glass look like 3D buttons from the 2000s. Flat frost and a hairline.
         glassHighlightAlpha = 0f,

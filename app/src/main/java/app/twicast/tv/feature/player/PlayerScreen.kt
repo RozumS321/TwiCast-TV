@@ -6,6 +6,7 @@ import androidx.tv.material3.Icon
 import androidx.compose.foundation.layout.BoxScope
 import app.twicast.tv.core.designsystem.theme.TwiMotion
 import app.twicast.tv.core.designsystem.theme.TwiThemeConfig
+import app.twicast.tv.core.designsystem.component.LocalOverVideo
 import app.twicast.tv.core.designsystem.component.glassOverVideo
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -100,150 +102,153 @@ fun PlayerScreen(
     val twiCast = state.engine == PlayerEngine.TwiCast
     val controller: PlaybackController = if (twiCast) nativeController else embedController
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(TwiTheme.colors.playerBackground)
-            .onPreviewKeyEvent { event ->
-                // Back closes what is up in one press. Left to the focus system, the first press only took focus
-                // out of the buttons' group and a second one was needed to close the panel.
-                if (event.key == Key.Back) {
-                    val somethingUp = sleepCapturesKeys || state.overlay != PlayerOverlay.Hidden || state.chatVisible
+    // Plates and buttons over the video stay glass; the rest of the app is solid.
+    CompositionLocalProvider(LocalOverVideo provides true) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(TwiTheme.colors.playerBackground)
+                .onPreviewKeyEvent { event ->
+                    // Back closes what is up in one press. Left to the focus system, the first press only took focus
+                    // out of the buttons' group and a second one was needed to close the panel.
+                    if (event.key == Key.Back) {
+                        val somethingUp = sleepCapturesKeys || state.overlay != PlayerOverlay.Hidden || state.chatVisible
+                        when {
+                            event.type == KeyEventType.KeyDown && somethingUp -> {
+                                backHandled[0] = true
+                                onBack()
+                                return@onPreviewKeyEvent true
+                            }
+                            event.type == KeyEventType.KeyUp && backHandled[0] -> {
+                                backHandled[0] = false
+                                return@onPreviewKeyEvent true
+                            }
+                        }
+                    }
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    // Bare video swallows the first arrow press to reveal the controls: not while the sleep timer's menu
+                    // is up, or its rows could never be reached.
+                    if (sleepCapturesKeys && event.key != Key.MediaPlayPause) return@onPreviewKeyEvent false
                     when {
-                        event.type == KeyEventType.KeyDown && somethingUp -> {
-                            backHandled[0] = true
-                            onBack()
-                            return@onPreviewKeyEvent true
+                        event.key == Key.MediaPlayPause -> {
+                            controller.togglePause()
+                            true
                         }
-                        event.type == KeyEventType.KeyUp && backHandled[0] -> {
-                            backHandled[0] = false
-                            return@onPreviewKeyEvent true
+                        event.key == Key.Back -> false
+                        // A recording winds from the bare video (only its seek bar comes up); ⏪ ⏩ wind anywhere.
+                        state.canSeek && event.key in SeekKeys &&
+                            (event.key == Key.MediaFastForward || event.key == Key.MediaRewind || state.overlay.isBare) -> {
+                            onSeekStep(event.key == Key.DirectionRight || event.key == Key.MediaFastForward, event.nativeKeyEvent.repeatCount)
+                            true
+                        }
+                        else -> {
+                            onRemoteActivity()
+                            // From bare video the first press only reveals the controls.
+                            state.overlay.isBare && event.key in RevealKeys
                         }
                     }
                 }
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                // Bare video swallows the first arrow press to reveal the controls: not while the sleep timer's menu
-                // is up, or its rows could never be reached.
-                if (sleepCapturesKeys && event.key != Key.MediaPlayPause) return@onPreviewKeyEvent false
+                .focusRequester(rootFocus)
+                .focusable(),
+        ) {
+            val streamUrl = state.streamUrl
+            Row(Modifier.fillMaxSize()) {
+                val video = Modifier.weight(1f).fillMaxHeight()
                 when {
-                    event.key == Key.MediaPlayPause -> {
-                        controller.togglePause()
-                        true
-                    }
-                    event.key == Key.Back -> false
-                    // A recording winds from the bare video (only its seek bar comes up); ⏪ ⏩ wind anywhere.
-                    state.canSeek && event.key in SeekKeys &&
-                        (event.key == Key.MediaFastForward || event.key == Key.MediaRewind || state.overlay.isBare) -> {
-                        onSeekStep(event.key == Key.DirectionRight || event.key == Key.MediaFastForward, event.nativeKeyEvent.repeatCount)
-                        true
-                    }
-                    else -> {
-                        onRemoteActivity()
-                        // From bare video the first press only reveals the controls.
-                        state.overlay.isBare && event.key in RevealKeys
-                    }
-                }
-            }
-            .focusRequester(rootFocus)
-            .focusable(),
-    ) {
-        val streamUrl = state.streamUrl
-        Row(Modifier.fillMaxSize()) {
-            val video = Modifier.weight(1f).fillMaxHeight()
-            when {
-            !state.canPlay || !state.settingsLoaded -> Unit
-            twiCast && streamUrl != null ->
-                NativeStreamView(
-                    url = streamUrl,
-                    isLive = state.channel.isLive,
-                    // Clips are MP4 files; live streams and recordings are HLS playlists.
-                    isHls = state.channel.clipSlug == null,
-                    preferredQualityId = state.preferredQualityId,
-                    maxVideoHeight = state.maxVideoHeight,
-                    controller = nativeController,
-                    listener = listener,
-                    modifier = video,
-                    startPositionMs = state.startPositionMs,
-                )
-            !twiCast -> key(state.embedAttempt) {
-                Box(video) {
-                    // A new attempt after a renderer crash: a fresh WebView (a dead one cannot be reused).
-                    TwitchEmbedView(
-                        channelLogin = state.channel.channelLogin,
-                        videoId = state.channel.videoId,
-                        clipSlug = state.channel.clipSlug,
+                !state.canPlay || !state.settingsLoaded -> Unit
+                twiCast && streamUrl != null ->
+                    NativeStreamView(
+                        url = streamUrl,
+                        isLive = state.channel.isLive,
+                        // Clips are MP4 files; live streams and recordings are HLS playlists.
+                        isHls = state.channel.clipSlug == null,
                         preferredQualityId = state.preferredQualityId,
                         maxVideoHeight = state.maxVideoHeight,
-                        controller = embedController,
+                        controller = nativeController,
                         listener = listener,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = video,
                         startPositionMs = state.startPositionMs,
                     )
-                    // Until the stream plays: the warm player still shows the previous channel's last frame, and
-                    // Twitch's page its own placeholder. Drawn by us, over the WebView, so Twitch's checks don't see it.
-                    if (state.status == PlaybackStatus.Loading) {
-                        Box(Modifier.matchParentSize().background(TwiTheme.colors.playerBackground))
+                !twiCast -> key(state.embedAttempt) {
+                    Box(video) {
+                        // A new attempt after a renderer crash: a fresh WebView (a dead one cannot be reused).
+                        TwitchEmbedView(
+                            channelLogin = state.channel.channelLogin,
+                            videoId = state.channel.videoId,
+                            clipSlug = state.channel.clipSlug,
+                            preferredQualityId = state.preferredQualityId,
+                            maxVideoHeight = state.maxVideoHeight,
+                            controller = embedController,
+                            listener = listener,
+                            modifier = Modifier.fillMaxSize(),
+                            startPositionMs = state.startPositionMs,
+                        )
+                        // Until the stream plays: the warm player still shows the previous channel's last frame, and
+                        // Twitch's page its own placeholder. Drawn by us, over the WebView, so Twitch's checks don't see it.
+                        if (state.status == PlaybackStatus.Loading) {
+                            Box(Modifier.matchParentSize().background(TwiTheme.colors.playerBackground))
+                        }
                     }
                 }
+                }
             }
-            }
-        }
-        // The same chat for both players: our own, a dark glass panel floating over the right of the video.
-        if (state.chatVisible) {
-            chat(
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(TwiDimens.PlayerOverlayPadding)
-                    .width(TwiDimens.PlayerChatWidth)
-                    .fillMaxHeight(),
-            )
-        }
-        val controlsUp = state.overlay == PlayerOverlay.Controls
-        val title = state.streamTitle
-        if (controlsUp && title != null) {
-            PlayerTitleBar(title, live = state.channel.isLive, modifier = Modifier.align(Alignment.TopCenter))
-        }
-        if (state.status != PlaybackStatus.Playing || state.adBreak || state.resumeNotice || sleepLeft != null) {
-            // The island sits top center; with the title across the top it steps to the right corner.
-            val corner = if (controlsUp && title != null) Alignment.TopEnd else Alignment.TopCenter
-            StatusPlate(state, sleepLeft, Modifier.align(corner).padding(TwiDimens.PlayerOverlayPadding))
-        }
-        when (state.overlay) {
-            PlayerOverlay.Hidden -> Unit
-            PlayerOverlay.Controls -> PlayerControls(
-                state = state,
-                onTogglePause = controller::togglePause,
-                onOpenQuality = onOpenQuality,
-                onToggleChat = onToggleChat,
-                onOpenChannel = onOpenChannel,
-                onSeekStep = onSeekStep,
-                onRestart = onRestart,
-                onOpenSleep = onOpenSleep,
-                sleepLeft = sleepLeft,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(TwiDimens.PlayerControlsInset),
-            )
-            PlayerOverlay.Seek -> state.progress?.let { progress ->
-                SeekBar(
-                    positionMs = state.shownPositionMs ?: progress.positionMs,
-                    durationMs = progress.durationMs,
-                    deltaMs = state.seekDeltaMs,
-                    focusable = false,
-                    onStep = onSeekStep,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(TwiDimens.PlayerControlsInset)
-                        .glassOverVideo(TwiShapes.Panel)
-                        .padding(horizontal = TwiDimens.PlayerControlsHorizontalPadding, vertical = TwiDimens.PlayerControlsVerticalPadding),
+            // The same chat for both players: our own, a dark glass panel floating over the right of the video.
+            if (state.chatVisible) {
+                chat(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(TwiDimens.PlayerOverlayPadding)
+                        .width(TwiDimens.PlayerChatWidth)
+                        .fillMaxHeight(),
                 )
             }
-            PlayerOverlay.Quality -> QualityPanel(
-                qualities = state.qualities,
-                currentQualityId = state.currentQualityId,
-                onSelect = onQualitySelected,
-                modifier = Modifier.align(Alignment.CenterEnd),
-            )
+            val controlsUp = state.overlay == PlayerOverlay.Controls
+            val title = state.streamTitle
+            if (controlsUp && title != null) {
+                PlayerTitleBar(title, live = state.channel.isLive, modifier = Modifier.align(Alignment.TopCenter))
+            }
+            if (state.status != PlaybackStatus.Playing || state.adBreak || state.resumeNotice || sleepLeft != null) {
+                // The island sits top center; with the title across the top it steps to the right corner.
+                val corner = if (controlsUp && title != null) Alignment.TopEnd else Alignment.TopCenter
+                StatusPlate(state, sleepLeft, Modifier.align(corner).padding(TwiDimens.PlayerOverlayPadding))
+            }
+            when (state.overlay) {
+                PlayerOverlay.Hidden -> Unit
+                PlayerOverlay.Controls -> PlayerControls(
+                    state = state,
+                    onTogglePause = controller::togglePause,
+                    onOpenQuality = onOpenQuality,
+                    onToggleChat = onToggleChat,
+                    onOpenChannel = onOpenChannel,
+                    onSeekStep = onSeekStep,
+                    onRestart = onRestart,
+                    onOpenSleep = onOpenSleep,
+                    sleepLeft = sleepLeft,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(TwiDimens.PlayerControlsInset),
+                )
+                PlayerOverlay.Seek -> state.progress?.let { progress ->
+                    SeekBar(
+                        positionMs = state.shownPositionMs ?: progress.positionMs,
+                        durationMs = progress.durationMs,
+                        deltaMs = state.seekDeltaMs,
+                        focusable = false,
+                        onStep = onSeekStep,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(TwiDimens.PlayerControlsInset)
+                            .glassOverVideo(TwiShapes.Panel)
+                            .padding(horizontal = TwiDimens.PlayerControlsHorizontalPadding, vertical = TwiDimens.PlayerControlsVerticalPadding),
+                    )
+                }
+                PlayerOverlay.Quality -> QualityPanel(
+                    qualities = state.qualities,
+                    currentQualityId = state.currentQualityId,
+                    onSelect = onQualitySelected,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
+            }
+            sleepOverlay()
         }
-        sleepOverlay()
     }
 }
 

@@ -25,7 +25,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.toArgb
@@ -37,10 +36,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.twicast.tv.core.designsystem.theme.TwiBackdropStyle
 import app.twicast.tv.core.designsystem.theme.TwiEffectsTokens
@@ -72,25 +68,16 @@ private const val RiseFraction = 0.12f
 private const val GrowFraction = 0.18f
 private const val MinBloomAlpha = 0.7f
 
-/** The frame glass shows under itself: small (the light has no detail to lose) and blurred like frosted glass. */
-private const val BackdropWidthPx = 320
-private const val BackdropBlurRadius = 10
-private const val BackdropBrighten = 1.2f
-
 /**
- * The living background shared by every screen: its animation, and the same frame small and blurred, so each glass
- * surface can draw the piece behind it — frosted glass without real blur (Android 11 has none). Computed only
- * while the background is seen: paused under the player and while the app is in the background.
+ * The living background shared by every screen and its animation clock. Surfaces over it are solid (no glass), so
+ * nothing but the background itself reads its frames. Computed only while the background is seen: paused under the
+ * player and while the app is in the background.
  */
 @Stable
 class EmberBackdrop internal constructor(internal val steps: Int) {
     internal val phase = Animatable(0f)
     internal val step: State<Int> = derivedStateOf { (phase.value * steps).toInt() }
     internal var started = false
-
-    /** The background in pixels (the whole app): glass maps its own position onto [blurred] with it. */
-    var size by mutableStateOf(IntSize.Zero)
-        internal set
 
     /**
      * Storm: seconds on the clouds' clock, set with each new frame. Decorations that move with it (the New Year
@@ -103,10 +90,6 @@ class EmberBackdrop internal constructor(internal val steps: Int) {
     var sharp by mutableStateOf<ImageBitmap?>(null)
         internal set
 
-    /** The current frame, small and blurred; null until the first one is ready. */
-    var blurred by mutableStateOf<ImageBitmap?>(null)
-        internal set
-
     /** A full-screen video covers the background: nothing to animate or blur. */
     var coveredByVideo by mutableStateOf(false)
 
@@ -115,7 +98,7 @@ class EmberBackdrop internal constructor(internal val steps: Int) {
     internal val running: Boolean get() = !coveredByVideo && appVisible
 }
 
-/** The background behind glass, or null without "Эффекты интерфейса". */
+/** The living background, or null without "Эффекты интерфейса". */
 val LocalEmberBackdrop = staticCompositionLocalOf<EmberBackdrop?> { null }
 
 @Composable
@@ -141,7 +124,7 @@ fun EmberBackground(backdrop: EmberBackdrop, modifier: Modifier = Modifier) {
     }
     val grain = remember { grainBitmap() }
     val ground = if (TwiTheme.colors.isDark) tokens.stormDark.ground else tokens.stormLight.ground
-    Box(modifier.onSizeChanged { backdrop.size = it }) {
+    Box(modifier) {
         when (tokens.backdrop) {
             TwiBackdropStyle.Bloom -> Box(
                 Modifier
@@ -203,18 +186,11 @@ private fun BloomAnimation(tokens: TwiEffectsTokens, backdrop: EmberBackdrop) {
     LaunchedEffect(backdrop) {
         snapshotFlow { backdrop.running }.collectLatest { running -> if (!running) backdrop.phase.stop() }
     }
-    // The blurred frame for glass: off the main thread, once per step, only while something changes.
-    LaunchedEffect(backdrop) {
-        snapshotFlow { backdrop.step.value to backdrop.size }.collectLatest { (step, size) ->
-            if (size.width <= 0 || size.height <= 0) return@collectLatest
-            backdrop.blurred = withContext(Dispatchers.Default) { renderBackdrop(tokens, step.toFloat() / backdrop.steps, size) }
-        }
-    }
 }
 
 /**
  * Storm: the clouds are not a loop, they keep rolling. A new frame [StormFramesPerSecond] times a second, computed
- * off the main thread (sharp for the screen, blurred for glass); paused while covered or in the background.
+ * off the main thread; paused while covered or in the background.
  */
 @Composable
 private fun StormAnimation(tokens: TwiEffectsTokens, backdrop: EmberBackdrop) {
@@ -235,13 +211,10 @@ private fun StormAnimation(tokens: TwiEffectsTokens, backdrop: EmberBackdrop) {
         var seconds = StormStartSeconds
         val frameMillis = MillisPerSecond.toLong() / StormFramesPerSecond
         while (true) {
-            val (sharp, blurred) = withContext(Dispatchers.Default) {
-                renderer.render(look, seconds, if (dark) BackdropBrighten else LightStormBlurTone)
-            }
-            // Both in one snapshot: the screen and the glass change in the same frame, not in two frames in a row.
+            val sharp = withContext(Dispatchers.Default) { renderer.render(look, seconds) }
+            // Both in one snapshot: the clouds and what moves with them change in the same frame.
             Snapshot.withMutableSnapshot {
                 backdrop.sharp = sharp
-                backdrop.blurred = blurred
                 backdrop.stormSeconds = seconds
             }
             // The first seconds after launch are the busiest: the clouds stand still until the app has settled.
@@ -258,44 +231,27 @@ private fun StormAnimation(tokens: TwiEffectsTokens, backdrop: EmberBackdrop) {
 
 private const val StormFramesPerSecond = 12
 private const val StormStartSeconds = 4f
-private const val StormBlurRadius = 5
 
 /**
- * Glass over the light storm: the blur is toned slightly down instead of brightened (brightened, the pale clouds
- * washed out to white and glass read as a white sheet).
- */
-private const val LightStormBlurTone = 0.94f
-
-/**
- * Renders storm frames without garbage: the pixel buffers are allocated once, and the bitmaps go round a ring of
- * [StormRing] pairs, so the one written is never the one on screen. A new array and two bitmaps per frame,
+ * Renders storm frames without garbage: the pixel buffer is allocated once, and the bitmaps go round a ring of
+ * [StormRing], so the one written is never the one on screen. A new array and two bitmaps per frame,
  * 12 times a second, kept the garbage collector busy on 2 GB TVs, stealing a core right while rows scrolled.
  * One renderer per animation; [render] runs off the main thread, one call at a time.
  */
 private class StormRenderer {
-    private val size = StormWidthPx * StormHeightPx
-    private val pixels = IntArray(size)
-    private val soft = IntArray(size)
-    private val scratch = IntArray(size)
-    private val ring = Array(StormRing) {
-        createBitmap(StormWidthPx, StormHeightPx) to
-            createBitmap(StormWidthPx, StormHeightPx)
-    }
-    private val images = ring.map { (sharp, blurred) -> sharp.asImageBitmap() to blurred.asImageBitmap() }
+    private val pixels = IntArray(StormWidthPx * StormHeightPx)
+    private val ring = Array(StormRing) { createBitmap(StormWidthPx, StormHeightPx) }
+    private val images = ring.map { it.asImageBitmap() }
     private var next = 0
 
-    fun render(look: StormLook, seconds: Float, brighten: Float): Pair<ImageBitmap, ImageBitmap> {
+    fun render(look: StormLook, seconds: Float): ImageBitmap {
         stormFrame(look, seconds, pixels)
-        pixels.copyInto(soft)
-        frostBlur(soft, StormWidthPx, StormHeightPx, StormBlurRadius, brighten, scratch)
-        val (sharp, blurred) = ring[next]
-        sharp.setPixels(pixels, 0, StormWidthPx, 0, 0, StormWidthPx, StormHeightPx)
-        blurred.setPixels(soft, 0, StormWidthPx, 0, 0, StormWidthPx, StormHeightPx)
+        ring[next].setPixels(pixels, 0, StormWidthPx, 0, 0, StormWidthPx, StormHeightPx)
         return images[next].also { next = (next + 1) % StormRing }
     }
 }
 
-/** Bitmap pairs in the storm's ring: the one on screen, the one queued, the one being written. */
+/** Bitmaps in the storm's ring: the one on screen, the one queued, the one being written. */
 private const val StormRing = 3
 
 /** True when the animation ran to its end, false when it was stopped because the background got covered. */
@@ -315,22 +271,6 @@ private fun DrawScope.drawEmber(tokens: TwiEffectsTokens, t: Float) {
     drawBloom(tokens, wave(t + 0.5f), centerX = size.width * 0.96f, radius = size.height * 0.62f, strength = 0.75f)
     // Soft warm light from above (canvas: "Главная · эффекты"): the room is lit, not only the floor.
     drawTopGlow(tokens, wave(t + 0.25f))
-}
-
-/** The same frame as on screen, drawn at 320 px wide and blurred: what frosted glass shows. */
-private fun renderBackdrop(tokens: TwiEffectsTokens, t: Float, screen: IntSize): ImageBitmap {
-    val width = BackdropWidthPx
-    val height = (BackdropWidthPx * screen.height / screen.width.toFloat()).roundToInt().coerceAtLeast(1)
-    val bitmap = createBitmap(width, height)
-    val image = bitmap.asImageBitmap()
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(width.toFloat(), height.toFloat())) {
-        drawEmber(tokens, t)
-    }
-    val pixels = IntArray(width * height)
-    bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-    frostBlur(pixels, width, height, BackdropBlurRadius, BackdropBrighten)
-    bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
-    return image
 }
 
 private const val MillisPerSecond = 1000

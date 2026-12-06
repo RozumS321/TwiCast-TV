@@ -50,8 +50,8 @@ object TwiTheme {
 fun TwiCastTheme(darkTheme: Boolean, effects: Boolean = false, festive: Boolean = false, content: @Composable () -> Unit) {
     // Effects: the storm behind glass surfaces, dark or light like the chosen theme.
     val colors = when {
-        effects && darkTheme -> DarkTwiColorScheme.withGlass(TwiThemeConfig.effects)
-        effects -> LightTwiColorScheme.withLightGlass(TwiThemeConfig.effects)
+        effects && darkTheme -> DarkTwiColorScheme.withStormSurfaces(TwiThemeConfig.effects)
+        effects -> LightTwiColorScheme.withLightStormSurfaces(TwiThemeConfig.effects)
         darkTheme -> DarkTwiColorScheme
         else -> LightTwiColorScheme
     }

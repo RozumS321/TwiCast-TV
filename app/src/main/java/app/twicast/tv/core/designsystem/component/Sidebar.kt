@@ -2,9 +2,6 @@ package app.twicast.tv.core.designsystem.component
 
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -51,7 +48,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -212,8 +208,6 @@ private fun SidebarPanelBackground(state: SidebarState) {
     val effects = TwiTheme.effects
     val isDarkTheme = TwiTheme.colors.isDark
     val shadowColor = colors.shadow
-    // Frosted glass is matte: the same film grain as the background, inside the panel.
-    val grainBrush = remember { ShaderBrush(ImageShader(grainBitmap(), TileMode.Repeated, TileMode.Repeated)) }
     Box(
         Modifier
             .fillMaxSize()
@@ -221,24 +215,12 @@ private fun SidebarPanelBackground(state: SidebarState) {
                 val hiddenWidth = (TwiDimens.SidebarExpandedWidth - TwiDimens.SidebarCollapsedWidth).toPx()
                 translationX = -hiddenWidth * (1f - state.expandProgress)
             }
-            .then(if (effects) Modifier.backdropSlice(RectangleShape) else Modifier)
             .drawBehind {
-                // Light effects: white frosted glass, not the dark tint of the dark storm.
-                val glassTint = if (isDarkTheme) SidebarGlass else Color.White
                 val fraction = state.expandProgress
                 val lineWidth = TwiDimens.OutlineWidth.toPx()
                 if (effects) {
-                    // Glass (canvas: "Стекло"): the light shows through the rail; opened over the screen it gets
-                    // denser so the content below does not compete with the labels. Grain and a hairline rim.
-                    if (isDarkTheme) {
-                        drawRect(Color.White.copy(alpha = SidebarFrostAlpha))
-                        if (fraction > 0f) drawRect(glassTint.copy(alpha = SidebarGlassOpenAlpha * fraction))
-                    } else {
-                        // Light storm: a thin white film, so the lavender clouds behind still show through.
-                        val film = SidebarLightFilmAlpha + (SidebarLightFilmOpenAlpha - SidebarLightFilmAlpha) * fraction
-                        drawRect(Color.White.copy(alpha = film))
-                    }
-                    drawRect(grainBrush, alpha = SidebarGrainAlpha)
+                    // Canvas "Варианты · без стекла", C: a solid strip apart from the storm, one fill and a rim.
+                    drawRect(if (isDarkTheme) SidebarDark else SidebarLight)
                     val rim = if (isDarkTheme) Color.White.copy(alpha = SidebarRimAlpha) else Color.Black.copy(alpha = SidebarLightRimAlpha)
                     drawRect(rim, Offset(size.width - lineWidth, 0f), Size(lineWidth, size.height))
                 } else {
@@ -265,16 +247,11 @@ private fun SidebarPanelBackground(state: SidebarState) {
 
 private const val EdgeShadowAlpha = 0.12f
 
-private val SidebarGlass = Color(0xFF1C1B1F)
-/** Collapsed: frost the background's light passes through. */
-private const val SidebarFrostAlpha = 0.09f
-private const val SidebarLightFilmAlpha = 0.12f
-private const val SidebarLightFilmOpenAlpha = 0.32f
+/** Effects: the solid strip of the menu over the storm (no glass). */
+private val SidebarDark = Color(0xFF111114)
+private val SidebarLight = Color(0xFFFAF9FC)
+private const val SidebarRimAlpha = 0.06f
 private const val SidebarLightRimAlpha = 0.1f
-/** Opened over the screen: darker, so the labels read over whatever is below. */
-private const val SidebarGlassOpenAlpha = 0.45f
-private const val SidebarRimAlpha = 0.10f
-private const val SidebarGrainAlpha = 0.06f
 
 private val NavigationItemShape = RoundedCornerShape(TwiDimens.NavigationItemRadius)
 

@@ -1,15 +1,5 @@
 package app.twicast.tv.core.designsystem.component
 
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.asAndroidBitmap
-import android.graphics.Shader
-import android.graphics.Matrix
-import android.graphics.BitmapShader
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.TileMode
@@ -20,6 +10,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -49,36 +40,33 @@ fun Modifier.glassOverVideo(shape: Shape, alpha: Float? = null): Modifier {
         .border(TwiDimens.OutlineWidth, Color.White.copy(alpha = tokens.glassRimAlpha), shape)
 }
 
-/** The highlight of app glass is a bit stronger than over video: it has to read against a dark room. */
-private const val SurfaceHighlightBoost = 1.6f
-private const val SurfaceHighlightEnd = 0.45f
-
 /**
- * A card or panel of the app (canvas: "Стекло"). Plain: the solid surface. With "Эффекты интерфейса": flat frosted
- * glass — a faint tint the background shows through and a hairline rim ([TwiThemeConfig] can add a highlight).
+ * A card or panel of the app: a solid surface. With "Эффекты интерфейса" it is opaque too (no glass: a see-through
+ * pane redrawn with every storm frame cost the TV GPU about five layers per pixel) and gets a hairline rim.
  */
 @Composable
 fun Modifier.twiSurface(shape: Shape): Modifier {
     val colors = TwiTheme.colors
-    if (!TwiTheme.effects) return background(colors.surface, shape)
-    val tokens = TwiThemeConfig.effects
-    // Under the frost: the blurred background behind this very spot — frosted glass on Android 11.
-    val base = backdropSlice(shape).background(colors.surface, shape)
-    val lit = if (tokens.glassHighlightAlpha > 0f) {
-        base.background(
-            Brush.verticalGradient(0f to Color.White.copy(alpha = tokens.glassHighlightAlpha * SurfaceHighlightBoost), SurfaceHighlightEnd to Color.Transparent),
-            shape,
-        )
-    } else {
-        base
-    }
-    return lit
-        .frostGrain(shape)
-        // The theme's rim: a light hairline on the dark storm, a dark one on the light storm.
-        .border(TwiDimens.OutlineWidth, colors.outline, shape)
+    if (TwiTheme.effects && LocalOverVideo.current) return glassButton(shape)
+    val solid = background(colors.surface, shape)
+    return if (TwiTheme.effects) solid.border(TwiDimens.OutlineWidth, colors.outline, shape) else solid
 }
 
-/** Grain inside glass: frosted glass is matte, not clear. Drawn from one shared tiled noise bitmap. */
+/** Over the video (the player provides true): buttons and plates stay frosted glass, as before. */
+val LocalOverVideo = staticCompositionLocalOf { false }
+
+/** Frost on a button over the video: a faint light tint the picture shows through, grain and a light rim. */
+private const val OverVideoFrostAlpha = 0.10f
+
+@Composable
+private fun Modifier.glassButton(shape: Shape): Modifier {
+    val rim = Color.White.copy(alpha = TwiThemeConfig.effects.glassRimAlpha)
+    return background(Color.White.copy(alpha = OverVideoFrostAlpha), shape)
+        .frostGrain(shape)
+        .border(TwiDimens.OutlineWidth, rim, shape)
+}
+
+/** Grain inside the player's glass: matte, not clear. Drawn from one shared tiled noise bitmap. */
 private const val FrostGrainAlpha = 0.03f
 private val sharedGrain by lazy { grainBitmap() }
 
@@ -87,33 +75,4 @@ private fun Modifier.frostGrain(shape: Shape): Modifier = drawWithCache {
     val brush = ShaderBrush(ImageShader(sharedGrain, TileMode.Repeated, TileMode.Repeated))
     val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
     onDrawBehind { clipPath(path) { drawRect(brush, alpha = FrostGrainAlpha) } }
-}
-
-/**
- * Draws the piece of [EmberBackdrop.blurred] that lies behind this element, clipped to [shape]: the background
- * is known and blurred once per frame, so every glass surface just cuts out its own window.
- */
-@Composable
-fun Modifier.backdropSlice(shape: Shape): Modifier {
-    val backdrop = LocalEmberBackdrop.current ?: return this
-    val position = remember { mutableStateOf(Offset.Zero) }
-    return this
-        .onGloballyPositioned { position.value = it.positionInRoot() }
-        .drawWithCache {
-            val outline = shape.createOutline(size, layoutDirection, this@drawWithCache)
-            val matrix = Matrix()
-            onDrawBehind {
-                val image = backdrop.blurred ?: return@onDrawBehind
-                val screen = backdrop.size
-                if (screen.width <= 0 || screen.height <= 0) return@onDrawBehind
-                // The small blurred frame stretched back to screen size and shifted to this element's spot,
-                // painted straight into its shape: one textured draw, no clipping layer (cheap on a TV GPU).
-                matrix.reset()
-                matrix.setScale(screen.width / image.width.toFloat(), screen.height / image.height.toFloat())
-                matrix.postTranslate(-position.value.x, -position.value.y)
-                val shader = BitmapShader(image.asAndroidBitmap(), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-                shader.setLocalMatrix(matrix)
-                drawOutline(outline, ShaderBrush(shader))
-            }
-        }
 }
