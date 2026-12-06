@@ -13,6 +13,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -89,6 +90,13 @@ class EmberBackdrop internal constructor(internal val steps: Int) {
 
     /** The background in pixels (the whole app): glass maps its own position onto [blurred] with it. */
     var size by mutableStateOf(IntSize.Zero)
+        internal set
+
+    /**
+     * Storm: seconds on the clouds' clock, set with each new frame. Decorations that move with it (the New Year
+     * snow and garland) change in the same frame as the clouds: one full-screen composite per step, not one each.
+     */
+    var stormSeconds by mutableFloatStateOf(0f)
         internal set
 
     /** Storm: the current clouds, small, drawn on screen scaled up with smoothing. */
@@ -234,6 +242,7 @@ private fun StormAnimation(tokens: TwiEffectsTokens, backdrop: EmberBackdrop) {
             Snapshot.withMutableSnapshot {
                 backdrop.sharp = sharp
                 backdrop.blurred = blurred
+                backdrop.stormSeconds = seconds
             }
             // The first seconds after launch are the busiest: the clouds stand still until the app has settled.
             if (!backdrop.started) {

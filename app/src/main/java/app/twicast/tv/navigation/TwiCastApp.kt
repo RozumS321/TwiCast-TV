@@ -146,7 +146,7 @@ private fun AuthGate(
     // Canvas "Новый год": snow over the storm, behind every screen; still while video or the screensaver covers it.
     if (TwiTheme.festive) {
         val snowColor = if (TwiTheme.colors.isDark) SnowOnDark else SnowOnLight
-        Snowfall(running = backdrop?.coveredByVideo != true, color = snowColor, modifier = Modifier.fillMaxSize())
+        Snowfall(color = snowColor, modifier = Modifier.fillMaxSize())
     }
     CompositionLocalProvider(LocalEmberBackdrop provides backdrop) {
     // Animate by gate type: the shell is not rebuilt when only the user's fields change.

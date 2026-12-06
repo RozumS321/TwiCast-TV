@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import app.twicast.tv.core.designsystem.theme.TwiBackdropStyle
+import app.twicast.tv.core.designsystem.theme.TwiThemeConfig
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.max
@@ -51,6 +53,21 @@ internal fun rememberFestiveSeconds(running: Boolean, fps: Int): State<Float> {
         }
     }
     return seconds
+}
+
+/**
+ * The clock the decorations move on. Over the storm it is the storm's own: the snow and the lamps step with the
+ * clouds, so a weak TV composites the screen once per step instead of once for each of three clocks (measured on
+ * the Ugoos: every full-screen frame costs ~30 ms of GPU, three clocks saturated it). Elsewhere, its own ticker.
+ */
+@Composable
+internal fun rememberFestiveClock(fps: Int): () -> Float {
+    val backdrop = LocalEmberBackdrop.current
+    if (backdrop != null && TwiThemeConfig.effects.backdrop == TwiBackdropStyle.Storm) {
+        return remember(backdrop) { { backdrop.stormSeconds } }
+    }
+    val seconds = rememberFestiveSeconds(running = true, fps = fps)
+    return remember(seconds) { { seconds.value } }
 }
 
 // ---- Garland ------------------------------------------------------------------------------------------------
@@ -95,7 +112,7 @@ internal fun bulbGlow(bulb: Bulb, seconds: Float): Float =
  */
 @Composable
 fun FestiveGarland(modifier: Modifier = Modifier) {
-    val seconds = rememberFestiveSeconds(running = true, fps = GarlandFps)
+    val clock = rememberFestiveClock(GarlandFps)
     Spacer(
         modifier
             .graphicsLayer()
@@ -125,7 +142,7 @@ fun FestiveGarland(modifier: Modifier = Modifier) {
                 }
                 val stroke = Stroke(width = 2.5.dp.toPx())
                 onDrawBehind {
-                    val t = seconds.value
+                    val t = clock()
                     drawPath(wire, WireColor, style = stroke)
                     bulbs.forEachIndexed { i, bulb ->
                         val glow = bulbGlow(bulb, t)
@@ -183,17 +200,17 @@ internal fun flakeAt(flake: Flake, seconds: Float): Offset {
     return Offset(x, y)
 }
 
-/** Slow snow over the background; [running] false (the player or the screensaver covers it) stops the clock. */
+/** Slow snow over the background; it stands still while the storm does (under the player and the screensaver). */
 @Composable
-fun Snowfall(running: Boolean, color: Color, modifier: Modifier = Modifier) {
-    val seconds = rememberFestiveSeconds(running = running, fps = SnowFps)
+fun Snowfall(color: Color, modifier: Modifier = Modifier) {
+    val clock = rememberFestiveClock(SnowFps)
     Spacer(
         modifier
             .graphicsLayer()
             .drawWithCache {
                 val unit = 1.dp.toPx()
                 onDrawBehind {
-                    val t = seconds.value
+                    val t = clock()
                     for (flake in Flakes) {
                         val p = flakeAt(flake, t)
                         drawCircle(color.copy(alpha = flake.alpha * color.alpha), radius = flake.radius * unit, center = Offset(p.x * size.width, p.y * size.height))
