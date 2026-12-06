@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Icon
@@ -128,7 +127,7 @@ private fun HistoryRow(item: SearchHistoryItem, onClick: () -> Unit) {
             ) {
                 Avatar(entry.avatarUrl, TwiDimens.SearchAvatarSize - TwiDimens.AvatarRingWidth * 4)
             }
-            else -> Avatar(entry.avatarUrl, TwiDimens.SearchAvatarSize, Modifier.alpha(OfflineAvatarAlpha))
+            else -> Avatar(entry.avatarUrl, TwiDimens.SearchAvatarSize, alpha = OfflineAvatarAlpha)
         }
         Column(Modifier.weight(1f)) {
             Text(entry.text, style = TwiTheme.typography.listTitle, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)

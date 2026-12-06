@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -16,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.tv.material3.Text
@@ -25,7 +23,6 @@ import app.twicast.tv.core.designsystem.theme.TwiDimens
 import app.twicast.tv.core.designsystem.theme.TwiScale
 import app.twicast.tv.core.designsystem.theme.TwiShapes
 import app.twicast.tv.core.designsystem.theme.TwiTheme
-import coil3.compose.AsyncImage
 
 /**
  * Category (game) card: 3:4 cover with optional rank "#N", name and viewers.
@@ -65,25 +62,16 @@ private fun CategoryCover(coverUrl: String?, rank: Int?, focusProgress: FocusPro
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(TwiAspect.Cover)
-            // Ring sits outside the clipped layer below, so it is not cut off.
             .focusRing(focusProgress, colors.primary, TwiShapes.Cover, TwiDimens.FocusBorderWidth)
             .graphicsLayer {
+                // The shape only casts the focus shadow: the cover is painted into it below, not clipped.
                 shape = TwiShapes.Cover
-                clip = true
                 shadowElevation = TwiDimens.FocusShadowElevation.toPx() * focusProgress.value
                 ambientShadowColor = colors.primary
                 spotShadowColor = colors.primary
-            }
-            .background(colors.surfaceVariant),
+            },
     ) {
-        if (coverUrl != null) {
-            AsyncImage(
-                model = coverUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        ShapedImage(coverUrl, TwiShapes.Cover, colors.surfaceVariant, Modifier.matchParentSize())
         if (rank != null) {
             RankBadge(rank, Modifier.align(Alignment.TopStart).padding(TwiDimens.RankInset))
         }

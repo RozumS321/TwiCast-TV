@@ -1,6 +1,7 @@
 package app.twicast.tv.feature.following.components
 
 import app.twicast.tv.core.designsystem.component.twiSurface
+import app.twicast.tv.core.designsystem.component.ShapedImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,11 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
 import app.twicast.tv.core.designsystem.component.focusRing
@@ -33,7 +30,6 @@ import app.twicast.tv.core.designsystem.theme.TwiDimens
 import app.twicast.tv.core.designsystem.theme.TwiScale
 import app.twicast.tv.core.designsystem.theme.TwiShapes
 import app.twicast.tv.core.designsystem.theme.TwiTheme
-import coil3.compose.AsyncImage
 
 private const val OfflineSaturation = 0.3f
 private const val OfflineAlpha = 0.7f
@@ -111,21 +107,18 @@ private fun ChannelAvatar(avatarUrl: String?, live: Boolean) {
                 if (live) {
                     Modifier.border(ring, colors.live, CircleShape).padding(ring).border(ring, colors.surface, CircleShape).padding(ring)
                 } else {
-                    Modifier.alpha(OfflineAlpha)
+                    Modifier
                 },
-            )
-            .clip(CircleShape)
-            .background(colors.surfaceVariant),
+            ),
     ) {
-        if (avatarUrl != null) {
-            AsyncImage(
-                model = avatarUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                // Offline: mostly grey, as on the mockup.
-                colorFilter = if (live) null else remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(OfflineSaturation) }) },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        ShapedImage(
+            avatarUrl,
+            CircleShape,
+            colors.surfaceVariant,
+            Modifier.matchParentSize(),
+            // Offline: faded and mostly grey, as on the mockup — in the one draw, no layer.
+            alpha = if (live) 1f else OfflineAlpha,
+            colorFilter = if (live) null else remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(OfflineSaturation) }) },
+        )
     }
 }

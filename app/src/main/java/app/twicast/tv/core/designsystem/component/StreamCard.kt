@@ -2,10 +2,9 @@ package app.twicast.tv.core.designsystem.component
 
 import app.twicast.tv.core.designsystem.theme.TwiThemeConfig
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,17 +31,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.tv.material3.Text
 import app.twicast.tv.core.designsystem.theme.TwiAspect
 import app.twicast.tv.core.designsystem.theme.TwiDimens
-import app.twicast.tv.core.designsystem.theme.TwiScale
 import app.twicast.tv.core.designsystem.theme.TwiShapes
 import app.twicast.tv.core.designsystem.theme.TwiTheme
-import coil3.compose.AsyncImage
 
 /**
  * Live stream card: 16:9 preview with LIVE and viewer badges, avatar, [title] and a one-line [subtitle]
@@ -133,26 +127,24 @@ private fun StreamThumbnail(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(TwiAspect.Thumbnail)
-            // Corners switch with focus (two cards at a time recompose). Animating the clip shape every frame was
-            // what made weak 2 GB TVs drop a quarter of the frames while scrolling (measured: 23% → 9%).
-            .clip(if (joined) ThumbnailJoinedShape else TwiShapes.Thumbnail)
-            .background(TwiTheme.colors.surfaceVariant),
+            .aspectRatio(TwiAspect.Thumbnail),
     ) {
-        if (thumbnailUrl != null) {
-            AsyncImage(
-                model = thumbnailUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        // Corners switch with focus (two cards at a time recompose): never animated, that cost weak TVs a quarter
+        // of their frames while scrolling.
+        // The preview is painted into its rounded shape, not clipped to it (clipping cost the TV GPU most).
+        ShapedImage(
+            thumbnailUrl,
+            if (joined) ThumbnailJoinedShape else TwiShapes.Thumbnail,
+            TwiTheme.colors.surfaceVariant,
+            Modifier.matchParentSize(),
+        )
         if (offlineLabel != null) {
             // Canvas "Главная · полировка", 4: an empty grey box read as a picture that failed to load.
             Avatar(
                 offlineAvatarUrl,
                 TwiDimens.OfflineAvatarSize,
-                Modifier.align(Alignment.Center).graphicsLayer { alpha = OfflineAvatarAlpha },
+                Modifier.align(Alignment.Center),
+                alpha = OfflineAvatarAlpha,
             )
             Text(
                 text = offlineLabel,
@@ -250,22 +242,8 @@ fun RingedAvatar(imageUrl: String?, size: Dp, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Avatar(imageUrl: String?, size: Dp, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(TwiTheme.colors.surfaceVariant),
-    ) {
-        if (imageUrl != null) {
-            AsyncImage(
-                model = imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(size),
-            )
-        }
-    }
+fun Avatar(imageUrl: String?, size: Dp, modifier: Modifier = Modifier, alpha: Float = 1f) {
+    ShapedImage(imageUrl, CircleShape, TwiTheme.colors.surfaceVariant, modifier.size(size), alpha = alpha)
 }
 
 /** The "в эфире" lamp on a preview: a small red dot with a dark rim so it reads on any picture. */

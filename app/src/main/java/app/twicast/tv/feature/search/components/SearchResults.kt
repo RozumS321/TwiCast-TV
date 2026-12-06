@@ -1,7 +1,6 @@
 package app.twicast.tv.feature.search.components
 
 import app.twicast.tv.core.designsystem.component.twiSurface
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -25,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
@@ -152,7 +150,7 @@ private fun ChannelAvatar(channel: ChannelSearchResult) {
             Avatar(channel.avatarUrl, TwiDimens.SearchAvatarSize - TwiDimens.AvatarRingWidth * 4)
         }
     } else {
-        Avatar(channel.avatarUrl, TwiDimens.SearchAvatarSize, Modifier.alpha(OfflineAvatarAlpha))
+        Avatar(channel.avatarUrl, TwiDimens.SearchAvatarSize, alpha = OfflineAvatarAlpha)
     }
 }
 
