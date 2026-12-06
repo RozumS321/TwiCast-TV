@@ -134,18 +134,17 @@ fun EmberBackground(backdrop: EmberBackdrop, modifier: Modifier = Modifier) {
                     .graphicsLayer()
                     .drawBehind { drawEmber(tokens, backdrop.step.value.toFloat() / backdrop.steps) },
             )
-            // The clouds and their grain in one layer: one full-screen composite per frame instead of two.
+            // The clouds alone, no grain: grain over moving clouds had to be blended again over the whole 4K screen
+            // with every step (~7 ms of the Ugoos GPU per frame), and the soft clouds hardly need it.
             TwiBackdropStyle.Storm -> Box(
                 Modifier
                     .matchParentSize()
                     .graphicsLayer()
                     .drawWithCache {
-                        val grainBrush = ShaderBrush(ImageShader(grain, TileMode.Repeated, TileMode.Repeated))
                         val full = IntSize(size.width.roundToInt(), size.height.roundToInt())
                         onDrawBehind {
                             val frame = backdrop.sharp
                             if (frame == null) drawRect(ground) else drawImage(frame, dstSize = full, filterQuality = FilterQuality.Low)
-                            drawRect(grainBrush, alpha = tokens.grainAlpha)
                         }
                     },
             )
@@ -251,13 +250,14 @@ private const val MaxStormStepSeconds = 0.25f
 
 internal fun stormPause(frameMillis: Long, spentMillis: Long): Long = (frameMillis - spentMillis).coerceAtLeast(0L)
 
-private const val StormFramesPerSecond = 12
+/** 15 with the grain gone: the snow steps with the clouds, and at 12 its steps were visible. */
+private const val StormFramesPerSecond = 15
 private const val StormStartSeconds = 4f
 
 /**
  * Renders storm frames without garbage: the pixel buffer is allocated once, and the bitmaps go round a ring of
  * [StormRing], so the one written is never the one on screen. A new array and two bitmaps per frame,
- * 12 times a second, kept the garbage collector busy on 2 GB TVs, stealing a core right while rows scrolled.
+ * many times a second, kept the garbage collector busy on 2 GB TVs, stealing a core right while rows scrolled.
  * One renderer per animation; [render] runs off the main thread, one call at a time.
  */
 private class StormRenderer {

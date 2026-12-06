@@ -147,7 +147,7 @@ private fun AuthGate(
     if (TwiTheme.festive) {
         val snowColor = if (TwiTheme.colors.isDark) SnowOnDark else SnowOnLight
         // On the storm's clock: provided here too, or the snow would find no storm and tick on a clock of its own
-        // (measured on the Ugoos: 21 full-screen frames a second instead of the storm's 8–12).
+        // (measured on the Ugoos: 21 full-screen frames a second instead of the storm's own).
         CompositionLocalProvider(LocalEmberBackdrop provides backdrop) {
             Snowfall(color = snowColor, modifier = Modifier.fillMaxSize())
         }
