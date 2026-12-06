@@ -26,6 +26,15 @@ object TwiMotion {
     val Decelerate: Easing = tokens.easing.let { CubicBezierEasing(it.a, it.b, it.c, it.d) }
     val Standard: Easing = Decelerate
 
+    /**
+     * Every scroll that follows focus (Rezka TV's): 250 ms with a soft start and stop. A spring starts at full speed,
+     * and at the 8–12 frames a second a 4K TV box manages, its first step read as a jump.
+     */
+    const val ScrollMillis = 250
+    val Soft: Easing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+
+    fun scroll(): AnimationSpec<Float> = tween(ScrollMillis, easing = Soft)
+
     fun <T> focus(): AnimationSpec<T> = tween(FocusDurationMillis, easing = Decelerate)
 
     fun <T> sidebar(): AnimationSpec<T> = tween(SidebarDurationMillis, easing = Standard)

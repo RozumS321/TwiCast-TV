@@ -1,6 +1,9 @@
 package app.twicast.tv.core.designsystem.component
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.runtime.Composable
@@ -8,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import app.twicast.tv.core.designsystem.theme.TwiDimens
+import app.twicast.tv.core.designsystem.theme.TwiMotion
 import kotlin.math.abs
 
 /**
@@ -32,6 +36,21 @@ private class KeepVisibleBringIntoViewSpec(
             size > containerSize || offset < 0f -> offset - margin
             else -> trailingEdge - containerSize + margin
         }.takeUnless { abs(it) < 1f } ?: 0f
+    }
+
+    override val scrollAnimationSpec: AnimationSpec<Float> = TwiMotion.scroll()
+}
+
+/**
+ * Back to the top of a list on the same soft curve as every other scroll. When the first item is still laid out
+ * the distance is known and the list glides there; from further down it falls back to Compose's own jump-and-settle.
+ */
+suspend fun LazyListState.glideToTop() {
+    val first = layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+    if (first == null) {
+        animateScrollToItem(0)
+    } else {
+        animateScrollBy((first.offset - layoutInfo.viewportStartOffset).toFloat(), TwiMotion.scroll())
     }
 }
 

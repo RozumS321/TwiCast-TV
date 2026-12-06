@@ -1,5 +1,6 @@
 package app.twicast.tv.feature.channel
 
+import app.twicast.tv.core.designsystem.component.glideToTop
 import app.twicast.tv.core.designsystem.component.twiSurface
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -131,7 +132,7 @@ private fun ChannelContent(
                     modifier = Modifier
                         .padding(start = TwiDimens.ContentStartPadding, end = TwiDimens.ContentEndPadding)
                         // The focused button sits low in the banner: bring the whole banner back, not just the button.
-                        .onFocusChanged { if (it.hasFocus) scope.launch { listState.animateScrollToItem(0) } },
+                        .onFocusChanged { if (it.hasFocus) scope.launch { listState.glideToTop() } },
                 )
             }
             if (channel.description.isNotBlank() || channel.followerCount != null) {

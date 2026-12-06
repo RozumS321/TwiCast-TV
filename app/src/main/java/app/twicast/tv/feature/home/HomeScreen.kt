@@ -1,5 +1,6 @@
 package app.twicast.tv.feature.home
 
+import app.twicast.tv.core.designsystem.component.glideToTop
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.runtime.CompositionLocalProvider
 import app.twicast.tv.core.designsystem.component.FocusColumnAnchor
@@ -190,7 +191,7 @@ private fun LazyListScope.row(
  * coming back up to that row brings the whole list to the top.
  */
 private fun Modifier.scrollToTopOnFocus(listState: LazyListState, scope: CoroutineScope): Modifier = onFocusChanged {
-    if (it.hasFocus && listState.canScrollBackward) scope.launch { listState.animateScrollToItem(0) }
+    if (it.hasFocus && listState.canScrollBackward) scope.launch { listState.glideToTop() }
 }
 
 /** "ru" → "Русский" in the device language. Twitch gives no region, so the hint names the language. */

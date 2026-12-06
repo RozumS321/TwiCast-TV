@@ -3,6 +3,7 @@ package app.twicast.tv.core.designsystem.component
 import androidx.core.graphics.createBitmap
 import androidx.compose.runtime.snapshots.Snapshot
 import android.graphics.Bitmap
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -210,7 +211,12 @@ private fun StormAnimation(tokens: TwiEffectsTokens, backdrop: EmberBackdrop) {
         val renderer = StormRenderer()
         var seconds = StormStartSeconds
         val frameMillis = MillisPerSecond.toLong() / StormFramesPerSecond
+        var lastStart = -1L
         while (true) {
+            val frameStart = SystemClock.uptimeMillis()
+            // Real time, not a fixed step: a late frame does not slow the clouds and the snow down.
+            if (lastStart >= 0) seconds += stormStep(frameStart - lastStart)
+            lastStart = frameStart
             val sharp = withContext(Dispatchers.Default) { renderer.render(look, seconds) }
             // Both in one snapshot: the clouds and what moves with them change in the same frame.
             Snapshot.withMutableSnapshot {
@@ -222,12 +228,28 @@ private fun StormAnimation(tokens: TwiEffectsTokens, backdrop: EmberBackdrop) {
                 delay(StartDelayMillis)
                 backdrop.started = true
             }
-            snapshotFlow { backdrop.running }.first { it }
-            delay(frameMillis)
-            seconds += 1f / StormFramesPerSecond
+            if (!backdrop.running) {
+                snapshotFlow { backdrop.running }.first { it }
+                // Covered (video, the app in the background): the storm picks up where it stopped, without a leap.
+                lastStart = -1L
+                seconds += 1f / StormFramesPerSecond
+            }
+            delay(stormPause(frameMillis, SystemClock.uptimeMillis() - frameStart))
         }
     }
 }
+
+/**
+ * The wait before the next storm frame: what is left of the frame's slot once the frame is computed. Waiting a whole
+ * slot after the ~40 ms the Ugoos takes to compute a frame gave 8 frames a second instead of 12, and the snow,
+ * which steps with the clouds, fell in visible jerks.
+ */
+/** How far the storm's clock moves for [elapsedMillis] of real time; never a leap after a long stall. */
+internal fun stormStep(elapsedMillis: Long): Float = (elapsedMillis / MillisPerSecond.toFloat()).coerceAtMost(MaxStormStepSeconds)
+
+private const val MaxStormStepSeconds = 0.25f
+
+internal fun stormPause(frameMillis: Long, spentMillis: Long): Long = (frameMillis - spentMillis).coerceAtLeast(0L)
 
 private const val StormFramesPerSecond = 12
 private const val StormStartSeconds = 4f
