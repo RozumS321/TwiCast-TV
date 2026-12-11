@@ -54,7 +54,7 @@ internal fun GqlStream.toModel(broadcaster: GqlBroadcaster): Stream = Stream(
     viewerCount = viewersCount,
     startedAtMillis = parseMillis(createdAt),
     language = language.orEmpty().lowercase(),
-    thumbnailTemplate = sizedToTemplate(previewImageURL),
+    thumbnailTemplate = freshLivePreview(sizedToTemplate(previewImageURL)),
     avatarUrl = broadcaster.profileImageURL,
     tags = emptyList(),
 )

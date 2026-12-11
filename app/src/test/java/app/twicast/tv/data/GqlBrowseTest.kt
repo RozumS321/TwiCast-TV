@@ -7,6 +7,7 @@ import app.twicast.tv.data.repository.toPage
 import app.twicast.tv.data.repository.sizedToTemplate
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -39,7 +40,8 @@ class GqlBrowseTest {
         assertEquals("Counter-Strike", stream.categoryName)
         assertEquals(34633, stream.viewerCount)
         assertEquals("ru", stream.language)
-        assertEquals("https://x/live_user_strogo-{width}x{height}.jpg", stream.thumbnailTemplate)
+        // Sized for each card, with a time mark so the live frame is not stuck in the image cache.
+        assertTrue(stream.thumbnailTemplate.startsWith("https://x/live_user_strogo-{width}x{height}.jpg?t="))
         assertEquals(java.time.Instant.parse("2026-10-24T06:52:57Z").toEpochMilli(), stream.startedAtMillis)
     }
 

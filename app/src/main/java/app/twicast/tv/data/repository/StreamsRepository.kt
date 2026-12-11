@@ -109,7 +109,7 @@ internal fun StreamDto.toModel(avatarUrl: String?) = Stream(
     viewerCount = viewerCount,
     startedAtMillis = runCatching { Instant.parse(startedAt).toEpochMilli() }.getOrNull(),
     language = language,
-    thumbnailTemplate = thumbnailUrl,
+    thumbnailTemplate = freshLivePreview(thumbnailUrl),
     avatarUrl = avatarUrl,
     tags = tags.orEmpty(),
 )
